@@ -1,0 +1,72 @@
+/* Profile actions and roll breakdowns */
+.left{container-type:inline-size}
+.tabs:has(#spells:not([hidden])){gap:clamp(2px,3cqw,12px)}
+@container (max-width:280px){
+  .tabs:has(#spells:not([hidden])){gap:2px;justify-content:space-between}
+  .tabs:has(#spells:not([hidden])) button{font-size:13px;padding-inline:2px}
+  .tabs:has(#spells:not([hidden])) #addAction{margin-left:0}
+}
+#demo{padding:11px;width:100%;background:linear-gradient(110deg,#48305c70,#2a2440);border:1px solid #bd985483;gap:10px}
+#demo>span:last-child{display:flex;align-items:center;margin-left:auto;white-space:nowrap;gap:4px;color:var(--gold);font-size:13px}
+#demo .identity b{font-size:17px}
+#demo .identity small{font-size:12px}
+#demo .avatar{height:38px;width:38px}
+#demo .icon{width:17px}
+#roster:has(+ #demo:not([hidden])){max-height:32svh}
+.actionLine{display:flex;align-items:center;gap:3px;border-radius:7px}
+.actionLine:hover{background:#ada6f509}
+.actionLine .rich{flex:1;min-width:0;gap:9px;padding:7px 4px}
+.actionText{display:block;min-width:0;flex:1}
+.actionText b{display:block;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}
+.actionText small{display:block;max-width:none;font-size:12px;margin-top:3px;line-height:1.35;color:#c1bbd4}
+.optionButton{width:32px;font-size:13px;letter-spacing:2px;color:var(--gold)}
+.entry .attackScore small{color:#c6b7df;margin-top:3px;white-space:normal;line-height:1.45}
+.entry>button:first-child{min-width:0}
+.entry strong{overflow-wrap:anywhere;max-width:100%}
+#dialog .editRoll>summary{display:flex;gap:10px;align-items:center;line-height:1.4}
+.editRoll>summary::before{content:"›";font-size:20px;color:var(--gold);line-height:1}
+.editRoll[open]>summary::before{transform:rotate(90deg)}
+.editRoll>summary::after{content:attr(data-kind);color:#c6b7df;font:12px 'Segoe UI',sans-serif;margin-left:auto;text-align:right}
+.editRoll[open]{border-color:#a386b8aa}
+dialog h4{font:normal 18px var(--serif);color:var(--gold);margin:16px 0 8px}
+.component{margin:15px 0;padding:12px 14px 15px;background:#26213b;border-radius:9px;border:1px solid var(--edge)}
+.component h4{margin:0}
+.component>.grid{margin:9px 0}
+.component .flag{margin-top:8px}
+.partSettings>div,.dcFields,.typePart,.upRepeat{min-width:0}
+#dialog .stepRow{align-items:flex-end;margin-bottom:12px}
+.stepRow label:first-child{flex:1}
+.stepRow label+label{width:22%}
+.editRoll .stepRow button{margin-bottom:4px}
+.reminder{margin-top:14px}
+#dialog input,#dialog select{scroll-margin-block:100px}
+#dialog #optError{color:#ffad9d}
+#tuning .footer{position:sticky;bottom:-24px;background:#1a172c;margin-bottom:-20px;padding:14px 0 18px}
+#tuning .footer span{color:#c9c3dc;font-size:14px}
+.planBlock,.reminderText{padding:12px 15px;border-radius:9px;background:#29233f;border-left:2px solid #b498d0;overflow-wrap:anywhere}
+.planBlock+.planBlock{margin-top:10px}
+.planBlock b{display:block;margin-bottom:5px;color:var(--gold)}
+.planBlock div{font-size:14px;color:#f3efff;margin-top:3px}
+.planBlock .flag{margin-top:6px;font-size:14px;font-weight:400}
+.planBlock .flag input{flex-shrink:0}
+.planBlock input:not(:checked)+span{opacity:.65;text-decoration:line-through}
+.planBlock p{font-size:13px;margin:7px 0 0}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.typePill{padding:4px 10px;background:#382e4b;border:1px solid #bd9bde54;color:#dbcdef;border-radius:7px;font-size:14px;overflow-wrap:anywhere}
+.typePill b{color:var(--gold);margin-left:4px}
+dialog .subline{margin-bottom:0;font-size:14px}
+#rowList{margin-top:12px}
+.resultRow .partDetail{font-size:14px}
+.resultRow .unused{opacity:.65;text-decoration:line-through}
+.resultRow .applied{color:#b9b3e9;font-size:14px}
+.resultRow .subtotal{margin:3px 0;color:#f3eaff;font-weight:600}
+.resultRow>div>b{display:block;color:#ede0ff;margin-bottom:4px}
+#dialog .resultRow{grid-template-columns:50px minmax(0,1fr)}
+@media(max-width:520px){
+  #dialog #tuning .footer{bottom:-20px}
+  .component{padding:10px}
+  .editRoll .grid,#tuning .grid{grid-template-columns:1fr;gap:9px}
+  #dialog .resultRow{grid-template-columns:36px minmax(0,1fr);gap:6px}
+  #demo .avatar{display:none}
+  .editRoll .flag{font-size:13px}
+}

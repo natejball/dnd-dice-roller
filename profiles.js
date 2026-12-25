@@ -2,6 +2,13 @@
 
 const Profiles = ((engine) => {
   const stats = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
+  const types=['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'];
+  const kinds={attack:'Attack',save:'Saving throw',auto:'Automatic damage',heal:'Healing',temp:'Temporary HP',combo:'Multiattack',roll:'Dice roll'};
+  const origins=['Melee weapon','Ranged weapon','Melee spell','Ranged spell','Spell','Ability','Other'];
+  const kindOf=a=>a.kind??(a.hit!=null?'attack':'roll');
+  const modifier=(p,key)=>key==='PB'?p.proficiency:stats.includes(key)?ability(p.scores[stats.indexOf(key)]):0;
+  const hitBonus=(p,a)=>a.hit+(a.hitStat?modifier(p,a.hitStat)+(a.proficient!==false?p.proficiency:0):0);
+  const saveDC=(p,a)=>a.dcStat?8+modifier(p,a.dcStat)+p.proficiency+a.dc:a.dc;
   const skills = [
     ['Acrobatics', 1], ['Animal Handling', 4], ['Arcana', 3], ['Athletics', 0],
     ['Deception', 5], ['History', 3], ['Insight', 4], ['Intimidation', 5],
@@ -26,9 +33,9 @@ const Profiles = ((engine) => {
   function starter() {
     return { ...blank(), name: 'Dungeon Master', role: 'Default profile', rolls: [
       { key: 'initiative' }, { key: 'skill11' },
-      { name: 'Longsword', formula: '1d8 + 3', icon: 'swords', hit: 5 },
-      { name: 'Fireball', formula: '8d6', icon: 'flame' },
-      { name: 'Healing Potion', formula: '2d4 + 2', icon: 'potion' }
+      { name: 'Longsword', formula: '1d8 + 3', icon: 'swords', hit: 5, type:'Slashing' },
+      { name: 'Fireball', formula: '8d6', icon: 'flame', kind:'save', level:3, origin:'Spell', save:'DEX', dc:15, type:'Fire', onSave:'half', scale:'1d6' },
+      { name: 'Healing Potion', formula: '2d4 + 2', icon: 'potion', kind:'heal' }
     ] };
   }
 
@@ -76,17 +83,64 @@ const Profiles = ((engine) => {
     out.rolls = p.rolls.map(r => {
       assert(r && typeof r === 'object');
       if (typeof r.key === 'string' && Object.hasOwn(available, r.key)) return { key: r.key };
-      const formula = engine.format(engine.parse(r.formula));
-      assert(formula.length <= 160);
-      const action = { name: label(r.name), formula, icon: symbols.includes(r.icon) ? r.icon : 'die',
-        detail: label(r.detail ?? '',false,140), type: label(r.type ?? '',false,32) };
-      if (r.hit != null) {
-        action.hit = number(r.hit, -999, 999);
-        action.repeat = number(r.repeat ?? 1, 1, 10);
+      const kind=kindOf(r);
+      assert(typeof kind==='string'&&Object.hasOwn(kinds,kind));
+      const action = { name: label(r.name), kind, icon: symbols.includes(r.icon) ? r.icon : 'die',
+        detail: label(r.detail ?? '',false,400) };
+      if(kind==='combo') {
+        assert(Array.isArray(r.steps)&&r.steps.length>=1&&r.steps.length<=10);
+        action.steps=r.steps.map(step=>({name:label(step?.name),count:number(step.count,1,10)}));
+        if(action.steps.reduce((n,s)=>n+s.count,0)>10) throw Error('A multiattack can contain up to 10 strikes.');
+        return action;
       }
+      const choice=(v,choices,def='')=>{
+        if(v==null||v==='') return def;
+        assert(choices.includes(v));return v;
+      };
+      const expr=(s,flat=true)=>{
+        const formatted=engine.format(engine.parse(s,flat));
+        if(formatted.length>160) throw Error('Shorten the dice formula.');
+        return formatted;
+      };
+      action.origin=choice(r.origin,origins,kind==='attack'?'Melee weapon':'Ability');
+      action.level=number(r.level,0,9,true);
+      action.repeat=number(r.repeat??1,1,10);
+      action.upRepeat=number(r.upRepeat??0,0,9);
+      if(kind==='attack') {
+        action.hit=number(r.hit,-999,999);
+        action.hitStat=choice(r.hitStat,stats);
+        action.proficient=r.proficient!==false;
+        action.hitExtra=r.hitExtra?expr(r.hitExtra):'';
+        if(action.hitExtra&&engine.parse(action.hitExtra,true).some(t=>t.sides===20)) throw Error('To-hit modifiers cannot include another d20.');
+        action.critAt=number(r.critAt??20,2,20);
+      }
+      if(kind==='save'||kind==='attack'&&r.save) {
+        action.save=choice(r.save,stats);
+        if(!action.save) throw Error('Select a saving throw ability.');
+        action.dcStat=choice(r.dcStat,stats);
+        action.dc=number(r.dc,action.dcStat?-999:0,999);
+      }
+      const part=(d,primary=false)=>{
+        assert(d&&typeof d==='object');
+        const effect=choice(d.onSave,['full','half','none'],kind==='save'?'half':'full');
+        const trigger=choice(d.trigger,['normal','once','crit','miss'],'normal');
+        if(trigger!=='normal'&&(kind!=='attack'||primary)) throw Error('Conditional damage must be an additional attack component.');
+        return {formula:expr(d.formula,kind!=='roll'),type:label(d.type??'',false,32),
+          stat:choice(d.stat,[...stats,'PB']),scale:d.scale?expr(d.scale):'',
+          trigger,double:d.double!==false,onSave:action.save?effect:'full'};
+      };
+      Object.assign(action,part(r,true));
+      assert(r.extra==null||Array.isArray(r.extra)&&r.extra.length<=11);
+      action.extra=(r.extra??[]).map(d=>part(d));
       if (r.half === true) action.half = true;
       return action;
     });
+    for(const a of out.rolls) if(a.kind==='combo') {
+      for(const s of a.steps) {
+        if(out.rolls.filter(b=>b.kind==='attack'&&b.name===s.name).length!==1)
+          throw Error('Multiattack needs one attack named “'+s.name+'”. Check its name and remove any duplicates.');
+      }
+    }
     return out;
   }
 
@@ -104,7 +158,8 @@ const Profiles = ((engine) => {
         { key: 'initiative' }, { key: 'skill11' }
       ] };
   }
-  return { blank, starter, example, actions, validate, unpack, stats, skills, symbols, avatars, signed, ability, check };
+  return { blank, starter, example, actions, validate, unpack, stats, skills, symbols, avatars, signed, ability, check,
+    types,kinds,origins,kindOf,modifier,hitBonus,saveDC };
 })(typeof module === 'object' ? require('./dice.js') : Dice);
 
 if (typeof module === 'object') module.exports = Profiles;

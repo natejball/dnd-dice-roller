@@ -136,7 +136,7 @@ const DiceStage = (() => {
     const out=[];
     // Keep the animation bounded even for a full formation of multiattackers.
     for(const row of result.rows) {
-      for (const roll of [row.hit,row.value]) {
+      for (const roll of [row.hit,row.value,row.saveRoll]) {
         if(!roll) continue;
         for(const group of roll.groups) {
           for(const face of group.faces || []) {
@@ -350,7 +350,7 @@ const DiceStage = (() => {
   }
   function attach(canvas) {
     const c=canvas.getContext('2d');
-    let current,tracks,started=0,duration=0,raf=0,rolled=false;
+    let current,tracks,started=0,duration=0,raf=0,rolled=false,fixed;
     function render(time) {
       const width=canvas.clientWidth,height=canvas.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
       if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)) {
@@ -363,6 +363,23 @@ const DiceStage = (() => {
       const cy=area*.5;
       const n=current.length;
       const r=Math.max(4,Math.min(area*(n===1?.378:.34),width/(2.36*n+1),n===1 ? 142 : 96));
+      if(!n) {
+        // A fixed effect has a value, but no die to animate.
+        c.save();
+        aura(c,width/2,cy,r);
+        c.translate(width/2,cy);
+        c.shadowColor='#150d2b';c.shadowBlur=10;
+        c.textAlign='center';c.textBaseline='middle';
+        c.font='bold '+r*1.1+'px Georgia, serif';
+        c.lineWidth=4;c.strokeStyle='#281834';c.fillStyle='#ffdc90';
+        c.strokeText(fixed.amount,0,-r*.13,width*.8);
+        c.fillText(fixed.amount,0,-r*.13,width*.8);
+        c.font='bold '+Math.max(12,r*.2)+'px Segoe UI, sans-serif';
+        c.fillStyle='#fff5e7';
+        c.strokeText(fixed.label,0,r*.62);c.fillText(fixed.label,0,r*.62);
+        c.restore();
+        return;
+      }
       if(n===1) {
         c.save();
         c.globalAlpha=.3+.7*p;
@@ -394,7 +411,9 @@ const DiceStage = (() => {
     function show(result, speed='instant', paired=false) {
       rolled=!!result;
       current=result ? visibleDice(result,paired) : [{sides:20,value:20,kept:true}];
-      duration=speed==='full'?1040:speed==='fast'?380:0;
+      if(!current.length) fixed={amount:result.total+(result.pending?' / '+result.savedTotal:''),
+        label:result.kind==='temp'?'TEMPORARY HP':result.kind==='heal'?'HEALING':result.pending?'FAILED / SAVED':'DAMAGE'};
+      duration=!current.length?0:speed==='full'?1040:speed==='fast'?380:0;
       tracks=ThrowMotion.plan(current.length,duration?Math.random:()=>.5);
       started=performance.now();
       cancelAnimationFrame(raf);

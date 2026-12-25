@@ -6,14 +6,18 @@
   <meta name="theme-color" content="#110e20">
   <title>Realm Dice • D&amp;D roller</title>
   <link rel="icon" href="assets/crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="dice.js"></script>
-  <script defer src="profiles.js"></script>
-  <script defer src="combat.js"></script>
+  <link rel="stylesheet" href="style.css?v=profiles">
+  <link rel="stylesheet" href="actions.css?v=profiles">
+  <script defer src="dice.js?v=profiles"></script>
+  <script defer src="profiles.js?v=profiles"></script>
+  <script defer src="combat.js?v=profiles"></script>
   <script defer src="icons.js"></script>
   <script defer src="motion.js"></script>
-  <script defer src="stage.js?v=d100"></script>
-  <script defer src="app.js?v=d100"></script>
+  <script defer src="stage.js?v=profiles"></script>
+  <script defer src="spellblade.js?v=profiles"></script>
+  <script defer src="actions.js?v=profiles"></script>
+  <script defer src="editor.js?v=profiles"></script>
+  <script defer src="app.js?v=profiles"></script>
 </head>
 <body>
   <header>
@@ -47,6 +51,7 @@
         </div>
         <div class="tabs" id="tabs" aria-label="Roll categories">
           <button data-tab="actions" aria-pressed="true">Actions</button>
+          <button data-tab="spells" id="spells" aria-pressed="false" hidden>Spells</button>
           <button data-tab="checks" aria-pressed="false">Checks</button>
           <button data-tab="saves" aria-pressed="false">Saves</button>
           <button id="addAction" title="Add action" aria-label="Add action"><i data-icon="plus"></i></button>
@@ -99,6 +104,7 @@
     </div>
   </main>
   <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <datalist id="damageTypes"></datalist>
   <div id="notice" role="alert" hidden></div>
 </body>
 </html>

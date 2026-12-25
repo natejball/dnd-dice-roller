@@ -30,7 +30,7 @@ const Dice = (() => {
     return 1 + word % sides;
   }
 
-  function parse(input) {
+  function parse(input, allowFlat = false) {
     if (typeof input !== 'string' || input.length > 160) throw new Error('Use up to 160 characters.');
     const s = input.toLowerCase().replaceAll('−', '-').trim();
     if (!s) throw new Error('Enter a roll like 1d20 + 4.');
@@ -58,7 +58,7 @@ const Dice = (() => {
       }
       offset = token.lastIndex;
     }
-    if (!count) throw new Error('Include at least one die, like 1d20.');
+    if (!count && !allowFlat) throw new Error('Include at least one die, like 1d20.');
     return terms;
   }
 

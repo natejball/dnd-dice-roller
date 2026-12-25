@@ -6,15 +6,34 @@ A local D&D roller for running encounters. Open `index.html` in Chrome or Edge. 
 
 1. Open **Profiles** or press `/`. Search by name or role, then press Enter to select the first match. **Infantry** is a generic example you can edit or duplicate.
 2. Set **Units** and optionally **Target AC**. The roller remembers each profile's unit count while the page is open. The current target AC stays in place when you switch attackers.
-3. Choose **Normal**, **Advantage**, or **Disadvantage**. Click an attack once to roll to hit and damage independently for every strike. Natural 1s miss. Natural 20s hit and double damage dice, adding flat modifiers once.
-4. Select the result or an entry in **Roll History** for a numbered breakdown. With an AC, damage totals exclude misses. Without AC, unresolved damage is potential. Apply resistances, cover, and special effects separately.
+3. Choose **Normal**, **Advantage**, or **Disadvantage**. Click an attack once for fresh attack and damage rolls per strike. Natural 1s miss. Critical hits land automatically and double eligible dice, adding flat modifiers once.
+4. Select a result or an entry in **Roll History** for a numbered breakdown. With an AC, misses only contribute explicit miss effects. Without AC, totals assume unresolved attacks land. Set AC to determine which strike triggers first-hit damage.
 5. Use the circular arrow beside a history entry to roll again with the original settings.
 
 ## Profiles
 
-Use the pencil to change scores, saves, skills, quick rolls and attacks. Set the number of strikes per attack for multiattack. Each attack can have a bonus of zero. Leave initiative blank to use Dexterity. A roll can also display half damage, rounded down.
+Open **Profiles → Seren Ashvale → Try NPC** to add an editable level 18 spellblade to this browser. Try **Twinblade assault** against AC 18 for two sword strikes and one dagger strike. Each sword crits on 19–20. Only the dagger's poison changes on a successful Constitution save. The **Spells** tab filters the action list to spell effects, cantrips and leveled spells.
 
-Profiles and animation speed live in browser storage. History stays in memory and resets on reload. **Profiles → Export all** saves JSON. The download button in the editor exports one profile. Import adds profiles after validating the whole file, so importing a backup twice creates duplicates. Export before switching devices, browsers, file locations, or hosting origins. Keep personal exports out of the repository.
+Use the pencil to edit a profile or **+** to add an action. Blank initiative uses Dexterity. Skills support proficiency and expertise.
+
+| Action | Setup |
+| --- | --- |
+| Attack | Enter a fixed to-hit bonus, including zero, or select an ability, proficiency and adjustment. Extra to-hit dice such as `+1d4` only affect the attack. |
+| Multiattack | Choose named attacks from this profile in order. Each count replaces the selected attack's normal repeat count. Use unique names. |
+| Saving throw | Choose the target ability and a fixed DC, or use 8 + proficiency + an ability modifier + an adjustment. An attack can also include a save. |
+| Automatic damage | Roll damage without an attack or save. Set rolls per unit for multiple hits. |
+| Healing or temporary HP | Use a formula or a fixed amount. These bypass target damage defenses. |
+| Dice roll | Save a free-form dice expression with optional half total. |
+
+Each damage component has its own dice or fixed amount, damage type, modifier, critical rule, slot scaling and save outcome. Choose a standard type or enter a custom one. Additional attack components can apply on every hit, the first hit of that attack per unit, a critical hit or a miss. Critical-only extras roll once. First-hit tracking resets each time you click.
+
+### Options for one roll
+
+Use **•••** next to an action to preview the math, toggle additional components, adjust attack or base damage, choose a spell slot, override critical hits and set resistance, vulnerability or immunity by type. These choices persist for rerolls of that entry. A fresh click uses the profile defaults.
+
+Saving throws show **failed / successful** damage by default. Enter one save total or roll a fresh save with its own bonus and advantage setting for each applicable strike. Within each strike, amounts marked for half damage are grouped by type and rounded down. Defenses apply to each type after the save. Resistance rounds down again. A batch uses one AC and one set of target settings. For an area effect with several targets, roll once and use the breakdown for each target. Track HP, slot use, conditions and duration at the table.
+
+Profiles and animation speed live in browser storage. History resets on reload. **Profiles → Export all** saves version 2 JSON. The editor can export one profile. Version 1 profiles still load. Imports add profiles after validating the whole file, so importing a backup twice creates duplicates. Export before switching devices, browsers, file locations, or hosting origins. Keep personal exports out of the repository.
 
 ## Dice tray
 
@@ -31,7 +50,7 @@ Pick a die, set quantity and modifier, or type a formula. Click **Roll**, click 
 | `d%` | Percentile roll from 1 to 100 |
 | `2d30 + d41` | Two 30-sided dice and one 41-sided die |
 
-Advantage and disadvantage apply to rolls with one eligible d20. The limit is 200 dice per formula, 100 units and 10 attacks per unit.
+Advantage and disadvantage apply to rolls with one eligible d20. Limits are 200 dice per formula, 200 combined damage dice per strike before critical hits, 100 units and 10 base strikes per unit. Higher slots can add strikes up to 1,000 rolls per batch.
 
 ## Implementation
 
@@ -45,7 +64,7 @@ Both `d100` and `d%` show one 100-faced die by default. To see two d10s instead,
 
 Open **Settings → Run roll fairness checks** or visit the [check page](https://natejball.github.io/dnd-dice-roller/fairness.html). The default test samples every size from d2 through d100. The quick test covers ten sizes. Both include d20 advantage and disadvantage and run in a separate tab. See the [full d2–d100 results](tests/d2-d100-results.md) and [original quick test](tests/fairness-results.md).
 
-Run `node --test tests/*.test.js` on Node 22 or later for the engine, statistics and animation tests. For an optional browser smoke test with Chrome and Playwright installed, run `node tests/browser.cjs`.
+Run `node --test tests/*.test.js` on Node 22 or later for the engine, statistics, combat and animation tests. With Chrome and Playwright installed, run `node tests/browser.cjs` and `node tests/profiles.cjs` for the browser workflows.
 
 The public [GitHub Pages build](https://natejball.github.io/dnd-dice-roller/) serves static files. Keep private campaign material in local profiles and backups.
 
