@@ -8,6 +8,9 @@ const storageKey='realm-dice.v1';
 const profileKey='realm-dice.profiles.v1';
 const history=[];
 const formation=new WeakMap();
+const standardDice=[4,6,8,10,12,20,100];
+const customSize=n=>Number.isInteger(n)&&n>=2&&n<=1000000&&!standardDice.includes(n);
+let customDice=[];
 let currentTab='actions', mode='normal', sides=20, noticeTimer;
 let profiles=[Profiles.validate(Profiles.starter()),Profiles.validate(Profiles.example())];
 let active=0, speed=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'full';
@@ -22,6 +25,7 @@ try {
   const stored=localStorage.getItem(profileKey);
   if(stored) profiles=Profiles.unpack(JSON.parse(stored));
   const prefs=JSON.parse(localStorage.getItem(storageKey)||'{}');
+  if(Array.isArray(prefs.customDice)) customDice=[...new Set(prefs.customDice.filter(customSize))];
   if(['full','fast','instant'].includes(prefs.speed)) speed=prefs.speed;
   if(Number.isInteger(prefs.active)&&profiles[prefs.active]) active=prefs.active;
 } catch {
@@ -32,7 +36,7 @@ function save(changed=false) {
   try {
     if(!persist) throw Error();
     if(changed) localStorage.setItem(profileKey,JSON.stringify({version:1,profiles}));
-    localStorage.setItem(storageKey,JSON.stringify({active,speed}));
+    localStorage.setItem(storageKey,JSON.stringify({active,speed,customDice}));
   } catch { notify('Local storage unavailable. Export your profiles before closing.'); }
 }
 function openPanel(title,html,cls='') {
@@ -76,10 +80,45 @@ function syncFormula() {
     $('modifier').value=bonus?bonus.value*bonus.sign:0;
   }
 }
-$('dice').innerHTML=[4,6,8,10,12,20,100].map(n=>'<button data-die="'+n+'">'+icon(n)+'d'+n+'</button>').join('');
-$('dice').onclick=e=>{
+$('dice').innerHTML=standardDice.map(n=>'<button data-die="'+n+'">'+icon(n)+'d'+n+'</button>').join('');
+function renderSaved() {
+  $('savedDice').hidden=customDice.length===0;
+  $('savedDice').innerHTML=customDice.map(n=>'<div><button data-die="'+n+'">d'+n+'</button><button data-forget="'+n+'" title="Remove d'+n+'" aria-label="Remove d'+n+'">'+icon('close')+'</button></div>').join('');
+}
+renderSaved();
+$('choices').onclick=e=>{
   const b=e.target.closest('button');
-  if(b) {sides=+b.dataset.die;updateFormula();}
+  if(!b) return;
+  if(b.dataset.forget) {
+    const n=Number(b.dataset.forget);
+    const selected=$('savedDice').querySelector('[aria-pressed=true]')?.dataset.die===String(n);
+    customDice=customDice.filter(size=>size!==n);
+    save();renderSaved();
+    if(selected) {sides=20;updateFormula();} else syncFormula();
+    return;
+  }
+  sides=+b.dataset.die;
+  updateFormula();
+};
+$('customDie').onclick=()=>{
+  const seed=customSize(sides)&&!customDice.includes(sides)?sides:'';
+  openPanel('Add a custom die','<form id="dieForm"><label>Number of sides<input id="sideCount" type="number" required min="2" max="1000000" step="1" autofocus value="'+seed+'" placeholder="2 to 1,000,000"></label>'+
+    '<div class="tools examples">'+[2,3,30,41].map(n=>'<button type="button" class="ghost" data-example="'+n+'">d'+n+'</button>').join('')+'</div>'+
+    '<p>Choose any whole number from 2 to 1,000,000. Your custom dice stay in this browser. Adding one keeps your quantity and modifier.</p>'+
+    '<div class="end"><button class="gold" type="submit">'+icon('plus')+'Add to tray</button></div></form>');
+  const field=$('sideCount');
+  field.select();
+  modal.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{field.value=b.dataset.example;field.focus();});
+  $('dieForm').onsubmit=e=>{
+    e.preventDefault();
+    sides=field.valueAsNumber;
+    if(customSize(sides)) {
+      customDice=[sides,...customDice.filter(n=>n!==sides)];
+      save();renderSaved();$('savedDice').scrollLeft=0;
+    }
+    updateFormula();
+    modal.close();
+  };
 };
 $('quantity').oninput=$('modifier').oninput=updateFormula;
 $('formula').oninput=syncFormula;
@@ -198,7 +237,7 @@ function renderHistory() {
     if(r.attack) {
       const first=r.rows[0];
       const damage=first.lands===false?'<s>'+first.value.total+' dmg</s>':first.value.total+' dmg';
-      score=r.rows.length>1 ? (r.ac===null?'Up to '+r.total+' dmg':r.hits+' hits · '+r.total+' dmg')
+      score=r.rows.length>1 ? (r.ac===null?'Up to '+r.total+' dmg':r.hits+(r.hits===1?' hit · ':' hits · ')+r.total+' dmg')
         : statusOf(first)+' '+first.hit.total+' · '+damage;
     }
     return '<div class="entry"><button data-view="'+i+'"><span><small>'+esc(source)+tag+' · '+esc(time)+'</small><b>'+esc(action.name)+label+'</b></span><strong class="'+(r.attack?'attackScore':'')+'">'+score+'</strong></button><button class="square" data-again="'+i+'" title="Roll again" aria-label="Reroll '+esc(action.name)+'">'+icon('replay')+'</button></div>';
@@ -398,7 +437,8 @@ $('settings').onclick=()=>{
   openPanel('Settings','<label>3D dice animation<select id="speed"><option value="full">Full</option><option value="fast">Fast</option><option value="instant">Instant</option></select></label>'+
     '<h3>Rolling dice</h3><p>Choose a die or type a formula like <b>2d6 + 1d4 − 1</b>. Try <b>4d6kh3</b> to keep the highest three, or <b>2d20kl1</b> to keep the lowest. Advantage and disadvantage apply to single d20 rolls and attacks.</p>'+
     '<p>Press <kbd>Space</kbd> from the page to roll the tray. Press <kbd>/</kbd> to find a profile. Units and target AC apply to profile actions. The tray shows up to six dice. Select a result for every roll.</p>'+
-    '<h3>Data &amp; randomness</h3><p>Results use Web Crypto with rejection sampling. Animation never changes the outcome. Profiles stay in this browser. History clears when you reload.</p>');
+    '<h3>Data &amp; randomness</h3><p>Results use Web Crypto with rejection sampling. Animation never changes the outcome. Profiles stay in this browser. History clears when you reload.</p>'+
+    '<a class="auditLink" href="fairness.html" target="_blank" rel="noopener">Run roll fairness checks in a new tab ↗</a>');
   $('speed').value=speed;
   $('speed').onchange=e=>{speed=e.target.value;save();};
 };

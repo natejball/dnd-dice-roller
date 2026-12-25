@@ -322,3 +322,29 @@ s{opacity:.67}
   .action small{max-width:48%}
 }
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+
+#customDie,.auditLink{color:var(--gold)}
+.tray .tools{gap:5px}
+#savedDice{display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent;padding:6px 0 2px}
+#savedDice>div{flex-shrink:0;display:flex;border:1px solid var(--edge);border-radius:8px;background:var(--field)}
+#savedDice button{padding:5px 7px 5px 11px;font-weight:500;font-size:14px}
+#savedDice [data-forget]{padding:6px 8px;color:var(--muted)}
+#savedDice .icon{width:14px;height:14px}
+#savedDice button:hover,#savedDice [aria-pressed=true]{color:var(--gold);background:#ffffff0d}
+#savedDice>div:has([aria-pressed=true]){border-color:#d6ab67b3;background:#eabe7c17}
+.examples{margin-top:15px;gap:7px}
+.examples button{flex:1;padding-inline:6px;color:var(--gold)}
+#dieForm #sideCount{font-size:21px;height:54px}
+@media(min-width:721px) {
+  .tray:has(#savedDice:not([hidden])){gap:7px}
+  .tray:has(#savedDice:not([hidden])) #dice button{padding-block:5px;gap:4px}
+}
+@media(max-width:1070px){
+  .tray .tools{gap:2px}
+  #reset span{display:none}
+  #reset{min-width:30px}
+}
+@media(max-width:375px){
+  .tray h2{gap:6px;font-size:19px}
+  .tray .subtle{font-size:13px;gap:4px;padding-inline:3px}
+}

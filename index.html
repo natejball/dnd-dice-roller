@@ -11,6 +11,7 @@
   <script defer src="profiles.js"></script>
   <script defer src="combat.js"></script>
   <script defer src="icons.js"></script>
+  <script defer src="motion.js"></script>
   <script defer src="stage.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -55,9 +56,15 @@
       <section class="card tray" aria-label="Free roll">
         <div class="line">
           <h2><i data-icon="die"></i>Dice Tray</h2>
-          <button id="reset" class="subtle" title="Reset dice tray"><i data-icon="reset"></i>Reset</button>
+          <div class="tools">
+            <button id="customDie" class="subtle" aria-haspopup="dialog"><i data-icon="plus"></i>Custom die</button>
+            <button id="reset" class="subtle" title="Reset dice tray" aria-label="Reset dice tray"><i data-icon="reset"></i><span>Reset</span></button>
+          </div>
         </div>
-        <div id="dice" aria-label="Select die"></div>
+        <div id="choices">
+          <div id="dice" aria-label="Select die"></div>
+          <div id="savedDice" aria-label="Custom dice" hidden></div>
+        </div>
         <div class="line controls">
           <label>Quantity<span class="step">
             <button type="button" data-step="-1" aria-label="Remove die">−</button>

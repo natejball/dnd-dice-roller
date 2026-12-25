@@ -40,8 +40,71 @@ const DiceStage = (() => {
   }
 
   const shapes = new Map();
+  const standardSizes=[4,6,8,10,12,20];
+
+  // Clip each tangent plane against all the other planes. This constructs one
+  // real polygon per number without generating a giant set of candidate hulls.
+  function cutGem(sides) {
+    const normals=[];
+    const numbered=sides;
+    if(sides===30) {
+      // The 30 edge midpoints of an icosahedron give a rhombic triacontahedron.
+      for(const {pts} of geometry(20)) for(let i=0;i<3;i++) {
+        const n=norm(add(pts[i],pts[(i+1)%3]));
+        if(!normals.some(m=>dot(m,n)>.99999)) normals.push(n);
+      }
+    } else if(sides===2||sides===3) {
+      // Coin with a narrow rim, or three numbered faces with blank end caps.
+      const ring=n=>range(n).map(i=>[cos(tau*i/n),sin(tau*i/n),0]);
+      const caps=[[0,0,1],[0,0,-1]];
+      normals.push(...(sides===2?[...caps,...ring(24)]:[...ring(3),...caps]));
+    } else {
+      // Equal-area bands with a golden-angle increment also work for odd counts.
+      for(let i=0;i<sides;i++) {
+        const z=1-(2*i+1)/sides, rad=Math.sqrt(1-z*z), theta=i*pi*(3-Math.sqrt(5));
+        normals.push([rad*cos(theta),rad*sin(theta),z]);
+      }
+    }
+    const planes=normals.map((n,i)=>({n,d:sides===2&&i<2?.16:sides===3&&i>=3?1.35:1}));
+    const polygons=planes.map(({n,d},i)=>{
+      const up=norm(cross(n,Math.abs(n[0])<.9?[1,0,0]:[0,1,0]));
+      const right=cross(up,n),base=mul(n,d);
+      let pts=[[-8,-8],[8,-8],[8,8],[-8,8]].map(([a,b])=>add(base,add(mul(right,a),mul(up,b))));
+      for(const [j,plane] of planes.entries()) {
+        if(i===j) continue;
+        const next=[];
+        for(let k=0;k<pts.length;k++) {
+          const a=pts[k],b=pts[(k+1)%pts.length];
+          const da=dot(a,plane.n)-plane.d,db=dot(b,plane.n)-plane.d;
+          if(da<=1e-9) next.push(a);
+          if((da>1e-9)!==(db>1e-9)) next.push(add(a,mul(sub(b,a),da/(da-db))));
+        }
+        pts=next;
+      }
+      pts=pts.filter((v,k)=>hypot(...sub(v,pts[(k+1)%pts.length]))>1e-7);
+      return {n,up,right,pts,number:i<numbered?i+1:0};
+    });
+    const scale=1/Math.max(...polygons.flatMap(f=>f.pts.map(v=>hypot(...v))));
+    for(const f of polygons) {
+      f.pts=f.pts.map(v=>mul(v,scale));
+      f.center=mean(f.pts);
+      const distances=f.pts.map((v,i)=>{
+        const edge=norm(sub(f.pts[(i+1)%f.pts.length],v));
+        return hypot(...cross(sub(f.center,v),edge));
+      });
+      f.radius=Math.min(...distances)*1.35;
+    }
+    return polygons;
+  }
   function geometry(sides) {
+    // Very large dice use a reusable jewel with the exact result on its face.
+    if(sides>64) return geometry(12);
     if (shapes.has(sides)) return shapes.get(sides);
+    if(!standardSizes.includes(sides)) {
+      const faces=cutGem(sides);
+      shapes.set(sides,faces);
+      return faces;
+    }
     const phi=(1+Math.sqrt(5))/2;
     const vertices=[];
     for (const a of [-1,1]) for (const b of [-1,1]) {
@@ -90,21 +153,23 @@ const DiceStage = (() => {
     return out;
   }
 
-  function paintDie(c,item,x,y,r,t,seed) {
-    const standard=[4,6,8,10,12,20].includes(item.sides);
-    const faces=geometry(standard?item.sides:20);
-    const front=faces.find(f=>f.number===(standard?item.value:20));
+  function paintDie(c,item,x,y,r,track,pose) {
+    const custom=!standardSizes.includes(item.sides);
+    const jewel=item.sides>64;
+    const faces=geometry(item.sides);
+    const front=faces.find(f=>f.number===(jewel?12:item.value));
     const base=[front.right,front.up,front.n];
-    const phase=(1-t)**1.65;
     // Keep the resting body visibly three-dimensional for flat-facing solids.
     const tip=item.sides===6 ? .38 : item.sides===4 ? .12 : 0;
-    const turn=item.sides===6 ? -.46 : item.sides===4 ? -.68 : 0;
-    const rx=tip+phase*(8+seed*.7), ry=turn+phase*(seed%2?-1:1)*(10+seed*.4), rz=phase*(3+seed);
+    const turn=item.sides===6 ? -.46 : item.sides===4 ? -.68 : item.sides===2 ? -.26 : 0;
+    const rx=tip+pose.pitch, ry=turn+pose.lean, rz=pose.twist;
+    const spin=ThrowMotion.rotation(track.axis,pose.angle);
+    const sx=sin(rx),cx=cos(rx),sy=sin(ry),cy=cos(ry),sz=sin(rz),cz=cos(rz);
     function rotate(v) {
-      const [a,b,z]=transform(base,v);
-      const d=b*cos(rx)-z*sin(rx), e=b*sin(rx)+z*cos(rx);
-      const f=a*cos(ry)+e*sin(ry), g=e*cos(ry)-a*sin(ry);
-      return [f*cos(rz)-d*sin(rz),f*sin(rz)+d*cos(rz),g];
+      const [a,b,z]=transform(spin,transform(base,v));
+      const d=b*cx-z*sx, e=b*sx+z*cx;
+      const f=a*cy+e*sy, g=e*cy-a*sy;
+      return [f*cz-d*sz,f*sz+d*cz,g];
     }
     const cam=5;
     function project(v) {
@@ -119,9 +184,9 @@ const DiceStage = (() => {
     }
     c.save();
     c.translate(x,y);
-    if(!item.kept && t===1) c.globalAlpha=.53;
+    if(!item.kept) c.globalAlpha=1-.47*pose.t**3;
     c.lineJoin='round';
-    const hue=item.damage ? 188 : 263;
+    const hue=item.damage ? 188 : custom ? 239 : 263;
     const visible=faces.filter(f=>rotate(f.n)[2]*cam>dot(f.n,f.center));
     for (const face of visible) {
       const n=rotate(face.n), [cx,cy]=project(face.center);
@@ -163,23 +228,24 @@ const DiceStage = (() => {
         }
         c.restore();
       }
-      if(n[2]<.22) continue;
+      if(n[2]<.22||!face.number||(jewel&&face!==front)) continue;
       const vec=v=>sub(project(add(face.center,mul(v,.05))),[cx,cy]).map(a=>a/.05/r);
       const [xx,xy]=vec(face.right), [yx,yy]=vec(mul(face.up,-1));
-      let label=standard ? face.number : face===front ? item.value : '';
+      let label=jewel ? item.value : face.number;
       if(item.tens) label=face.number===10?'00':face.number+'0';
       if(item.ones && face.number===10) label=0;
       c.save();
       c.transform(xx,xy,yx,yy,cx,cy);
-      const fs=size*(face.pts.length===3?.70:face.pts.length===5?.95:.94);
+      const fs=size*(jewel ? Math.min(1,2.55/String(label).length) : custom ? .93 : face.pts.length===3?.70:face.pts.length===5?.95:.94);
+      if(custom&&face!==front) c.globalAlpha*=.7;
       c.font='bold '+fs+'px Georgia, serif';
       c.textAlign='center';
       const gold=c.createLinearGradient(0,-.4*fs,0,.43*fs);
       gold.addColorStop(0,'#fffde3'); gold.addColorStop(.53,'#ffe4a3'); gold.addColorStop(1,'#e2a14f');
       c.fillStyle=gold; c.strokeStyle='#28102c';
       c.lineWidth=fs*.075;
-      c.strokeText(label,0,fs*.35,size*1.05);
-      c.fillText(label,0,fs*.32,size*1.05);
+      c.strokeText(label,0,fs*.35,size*(custom?1.28:1.05));
+      c.fillText(label,0,fs*.32,size*(custom?1.28:1.05));
       if(label===6||label===9) c.fillRect(-fs*.14,fs*.393,fs*.28,fs*.034);
       c.restore();
     }
@@ -220,9 +286,25 @@ const DiceStage = (() => {
     }
     c.restore();
   }
+  function impact(c,x,y,r,track,pose) {
+    if(!pose.flash||r<20) return;
+    c.save();
+    c.translate(x,y);
+    c.globalAlpha=pose.flash;
+    c.fillStyle='#ffe2a0';
+    const burst=1-Math.sqrt(pose.flash);
+    for(let i=0;i<14;i++) {
+      const angle=track.spark+i*2.4;
+      const u=cos(angle)*r*(.6+burst*1.1);
+      const v=-Math.abs(sin(angle))*r*burst*.75;
+      const w=r*(.009+.011*(i%3));
+      c.beginPath();c.moveTo(u-w,v);c.lineTo(u,v-w*2);c.lineTo(u+w,v);c.lineTo(u,v+w*2);c.fill();
+    }
+    c.restore();
+  }
   function attach(canvas) {
     const c=canvas.getContext('2d');
-    let current=[{sides:20,value:20,kept:true}], started=0, duration=0, raf=0, rolled=false, spin=0;
+    let current,tracks,started=0,duration=0,raf=0,rolled=false;
     function render(time) {
       const width=canvas.clientWidth,height=canvas.clientHeight, dpr=Math.min(2,window.devicePixelRatio||1);
       if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)) {
@@ -235,27 +317,40 @@ const DiceStage = (() => {
       const cy=area*.5;
       const n=current.length;
       const r=Math.max(4,Math.min(area*(n===1?.378:.34),width/(2.36*n+1),n===1 ? 142 : 96));
-      if(n===1) aura(c,width/2,cy,r);
-      current.forEach((item,i)=>{
-        const dest=width/2+(i-(n-1)/2)*2.32*r;
-        const x=dest+Math.min(140,r*1.8)*(1-p)**2*(i%2?1:-1);
-        const bounce=p<.55 ? 1-(p/.55)**2 : p<.83 ? .38*(1-((p-.69)/.14)**2) : .095*(1-((p-.915)/.085)**2);
-        const y=cy-r*bounce*.82;
+      if(n===1) {
         c.save();
-        c.translate(x,cy+r*(item.sides===4?.63:item.sides===10?.78:.91)); c.scale(1,.14);
+        c.globalAlpha=.3+.7*p;
+        aura(c,width/2,cy,r);
+        c.restore();
+      }
+      // Keep neighbouring trajectories in distinct lanes on narrow screens.
+      const room=Math.max(0,width/2-((n-1)*1.16+1.17)*r);
+      current.forEach((item,i)=>{
+        const track=tracks[i],pose=ThrowMotion.sample(track,p);
+        const dest=width/2+(i-(n-1)/2)*2.32*r;
+        const travel=n===1?pose.travel:(1-p)**2;
+        const x=dest+Math.max(-room,Math.min(room,r*track.span))*travel+r*pose.drift;
+        // Perspective on the approach leaves room for a higher initial arc.
+        const size=r*(1-.20*pose.travel);
+        const y=cy-Math.min(r*.84,(cy-r*.79)/1.28)*pose.height;
+        const floor=cy+r*(item.sides===4?.63:item.sides===10?.78:.91);
+        c.save();
+        c.translate(x,floor);c.scale(1+.13*pose.height,.14+.035*pose.height);
+        c.globalAlpha=1-.55*pose.height;
         const shadow=c.createRadialGradient(0,0,0,0,0,r*1.12);
         shadow.addColorStop(0,'#140b2be0');shadow.addColorStop(1,'#11082000');
         c.fillStyle=shadow; c.fillRect(-1.15*r,-1.15*r,2.3*r,2.3*r); c.restore();
-        paintDie(c,item,x,y,r,p,1+(spin+i)%8);
+        impact(c,x,floor,r,track,pose);
+        paintDie(c,item,x,y,size,track,pose);
       });
       if(p<1) raf=requestAnimationFrame(render);
     }
     function show(result, speed='instant') {
       rolled=!!result;
       current=result ? visibleDice(result) : [{sides:20,value:20,kept:true}];
-      duration=speed==='full'?820:speed==='fast'?320:0;
+      duration=speed==='full'?1040:speed==='fast'?380:0;
+      tracks=ThrowMotion.plan(current.length,duration?Math.random:()=>.5);
       started=performance.now();
-      spin=Math.floor(started)%8;
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(render);
     }

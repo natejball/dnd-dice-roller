@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Roll checks • Realm Dice</title>
+  <link rel="icon" href="assets/crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="dice.js"></script>
+  <script defer src="fairness.js"></script>
+  <style>
+    main{width:min(92%,780px);margin:clamp(24px,6vh,68px) auto;padding:clamp(15px,3vw,32px);border-radius:16px;background:#171426f7;border:1px solid #ba9d6f80}
+    a{color:var(--gold)}.nav a{text-decoration:none}
+    main p{margin:14px 0;color:#d1cbdf;line-height:1.6}
+    #status{color:var(--light);margin:14px 0 8px}
+    table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:clamp(11px,2.7vw,15px)}
+    progress{width:100%;height:6px;accent-color:var(--gold);display:block;margin-bottom:15px}
+    td,th{text-align:right;padding:7px 2px;border-bottom:1px solid var(--edge)}
+    th,.flagged{color:var(--gold)}.flagged{background:#85243a66}
+    td:first-child,th:first-child{text-align:left;max-width:30vw}
+    details{margin-top:10px}
+    @media(max-width:450px){main .line{flex-wrap:wrap}}
+  </style>
+</head>
+<body>
+  <header><div class="nav wrap"><h1><img src="assets/crest.svg" width="44" height="46" alt="">Realm Dice</h1><a href="index.html">Dice tray</a></div></header>
+  <main>
+    <div class="line"><h2>Roll fairness checks</h2><button id="start" class="gold">Run checks</button></div>
+    <p>Sample one million results per row using the same dice engine as the tray. This runs in your browser and leaves your profiles and roll history alone.</p>
+    <p id="status" role="status">Ready for 32 checks</p>
+    <progress max="32" value="0" aria-label="Checks completed"></progress>
+    <table aria-label="Test p-values"><thead><tr><th>Die</th><th>Faces</th><th>Pairs</th><th>Runs</th></tr></thead><tbody></tbody></table>
+    <p>Each number is a p-value. A flag means the sample warrants a closer look. A larger p-value does not mean a better die. Even fair dice can occasionally trigger a flag.</p>
+    <details><summary>How the checks work</summary>
+      <p>The first two columns use the <a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda35f.htm">chi-square test</a> to compare individual faces and 500,000 non-overlapping ordered pairs with their expected frequencies. The d20 advantage and disadvantage rows check the expected higher and lower results of two rolls.</p>
+      <p>The <a href="https://www.itl.nist.gov/div898/handbook/eda/section3/eda35d.htm">runs test</a> checks for unusually frequent or infrequent switches between low and high rolls. For a d41, only this test skips 21.</p>
+      <p>We chose a 1% overall significance level for this set. With a <a href="https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm">Bonferroni correction</a>, any p-value below 0.0003125 gets flagged. These sample checks cannot establish perfect randomness or confer certification.</p>
+    </details>
+  </main>
+</body>
+</html>

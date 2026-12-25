@@ -20,6 +20,8 @@ Profiles and animation speed live in browser storage. History stays in memory an
 
 Pick a die, set quantity and modifier, or type a formula. Click **Roll**, click the 3D die, or press Space with the page focused. The tray is independent of the profile's unit count and AC.
 
+**+ Custom die** saves any whole number of sides from 2 to 1,000,000 to the tray. Choose a shortcut or type a number, then select **Add to tray**. Click the × beside a custom die to remove its shortcut. Your shortcuts are saved in the current browser, separate from exported profiles.
+
 | Formula | Result |
 | --- | --- |
 | `1d20 + 7` | Check with a +7 bonus |
@@ -27,6 +29,7 @@ Pick a die, set quantity and modifier, or type a formula. Click **Roll**, click 
 | `4d6kh3` | Highest three of four dice |
 | `2d20kl1` | Lowest of two d20s |
 | `d%` | Percentile roll from 1 to 100 |
+| `2d30 + d41` | Two 30-sided dice and one 41-sided die |
 
 Advantage and disadvantage apply to rolls with one eligible d20. The limit is 200 dice per formula, 100 units and 10 attacks per unit.
 
@@ -34,8 +37,14 @@ Advantage and disadvantage apply to rolls with one eligible d20. The limit is 20
 
 The engine buffers 32-bit samples from Web Crypto and uses rejection sampling to avoid modulo bias. A missing random source stops the roll. Each result is computed before the animation. The renderer projects numbered 3D polyhedra onto a canvas and shows up to six dice, including paired d10s for percentiles. The full breakdown remains available. Choose Full, Fast or Instant in Settings.
 
-Run `node --test tests/roller.test.js` on Node 22 or later for engine checks. For an optional browser smoke test with Chrome and Playwright installed, run `node tests/browser.cjs`.
+Each animated throw varies its trajectory, spin axis, impact timing, rebound height and resting angle. Visual variation uses a separate random source. Dice through d64 have individual numbered faces, including a 30-sided rhombic triacontahedron and a 41-sided polyhedron. Larger sizes use a reusable jewel displaying the exact roll, except for paired percentile dice.
 
-The static files can be served from a subdirectory. This build is for private use. No deployment workflow is included.
+## Fairness checks
+
+Open **Settings → Run roll fairness checks** or visit the [check page](https://natejball.github.io/dnd-dice-roller/fairness.html). It runs on demand in a separate tab. See the [first sample and test design](tests/fairness-results.md) for the full results and interpretation.
+
+Run `node --test tests/*.test.js` on Node 22 or later for the engine, statistics and animation tests. For an optional browser smoke test with Chrome and Playwright installed, run `node tests/browser.cjs`.
+
+The public [GitHub Pages build](https://natejball.github.io/dnd-dice-roller/) serves static files. Keep private campaign material in local profiles and backups.
 
 Line icons include work from [Lucide](https://lucide.dev). See [license](assets/lucide-LICENSE.txt).
