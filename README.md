@@ -2,6 +2,12 @@
 
 A local D&D roller for running encounters. Open `index.html` in Chrome or Edge. Keep the files together. There is no build step, account, network dependency, or server to start.
 
+## NPC and encounter imports
+
+Use **Profiles → Import** or **Encounters → Import** for a prepared `.realm-prep.json` file. The first new encounter opens automatically. The app reuses matching profiles by folder and name. Conflicts, missing references and duplicate encounter names stop the import before changes. See [AGENTS.md](AGENTS.md) for the file contract, an example and the local validation command.
+
+The default Dungeon Master, Infantry and optional Seren Ashvale examples belong to **Testing Profiles**. Existing edited or intentionally filed templates keep their current folder.
+
 ## DM encounters
 
 Open **Encounters → Try sample encounter** to run The Burning Bridge. It includes three independent infantry, a level 18 spellblade, a hazard with a saving throw and a rollable alarm bell. The sample uses generic profiles. Your campaign data stays in browser storage.
@@ -15,7 +21,7 @@ Open **Encounters → Try sample encounter** to run The Burning Bridge. It inclu
 
 Closing an encounter preserves its state. Switch through **Encounters** or use the copy icon for a fresh fight. Copies share profile templates but have independent NPCs. The pencil edits the shared template across encounters. The heart changes only the individual NPC. Lowering HP or slot limits can clamp existing values.
 
-**Encounters → Backup** downloads every profile, folder and encounter, including individual resources. **Import backup** adds independent copies to the existing library. Keep these files private. Use one active editing tab and back up before changing devices or browsers. History, group selections and undo are temporary.
+**Encounters → Backup** downloads every profile, folder and encounter, including individual resources. **Encounters → Import** with a full backup adds independent copies to the existing library. Keep these files private. Use one active editing tab and back up before changing devices or browsers. History, group selections and undo are temporary.
 
 ## Quick rolls
 
@@ -50,7 +56,7 @@ Use **•••** next to an action to preview the math, toggle additional compo
 
 Saving throws show **failed / successful** damage by default. Enter one save total or roll a fresh save with its own bonus and advantage setting for each applicable strike. Within each strike, amounts marked for half damage are grouped by type and rounded down. Defenses apply to each type after the save. Resistance rounds down again. A batch uses one AC and one set of target settings. For an area effect with several targets, roll once and use the breakdown for each target. Quick rolls outside encounters do not consume resources.
 
-Profiles and animation speed live in browser storage. History resets on reload. **Profiles → Export all** saves version 2 JSON. The editor can export one profile. Version 1 profiles still load. Imports add profiles after validating the whole file, so importing a backup twice creates duplicates. Export before switching devices, browsers, file locations, or hosting origins. Keep personal exports out of the repository.
+Profiles and animation speed live in browser storage. History resets on reload. **Profiles → Export all** saves version 2 JSON. The editor can export one profile. Version 1 profiles still load. Standard profile exports and full backups add independent copies when reimported. Prep files reuse existing matches. Export before switching devices, browsers, file locations, or hosting origins. Keep personal exports out of the repository.
 
 ## Dice tray
 
@@ -81,7 +87,7 @@ Both `d100` and `d%` show one 100-faced die by default. To see two d10s instead,
 
 Open **Settings → Run roll fairness checks** or visit the [check page](https://natejball.github.io/dnd-dice-roller/fairness.html). The default test samples every size from d2 through d100. The quick test covers ten sizes. Both include d20 advantage and disadvantage and run in a separate tab. See the [full d2–d100 results](tests/d2-d100-results.md) and [original quick test](tests/fairness-results.md).
 
-Run `node --test tests/*.test.js` on Node 22 or later for the engine, statistics, combat and animation tests. With Chrome and Playwright installed, run `node tests/browser.cjs`, `node tests/profiles.cjs` and `node tests/encounters.cjs` for the browser workflows.
+Run `node --test tests/*.test.js` on Node 22 or later for the engine, statistics, combat and animation tests. With Chrome and Playwright installed, run `node tests/browser.cjs`, `node tests/profiles.cjs`, `node tests/encounters.cjs` and `node tests/prep.cjs` for the browser workflows.
 
 The public [GitHub Pages build](https://natejball.github.io/dnd-dice-roller/) serves static files. Keep private campaign material in local profiles and backups.
 

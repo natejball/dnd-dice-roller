@@ -1,5 +1,7 @@
 # Private exports
 realm-dice-profiles*.json
+realm-dice-encounters*.json
+*.realm-prep.json
 
 # Logs
 logs

@@ -1,5 +1,21 @@
 'use strict';
 
+function importPrep(data) {
+  const batch=Prep.plan(data,profiles,book);
+  const summary=batch.profiles.length+' new profiles · '+batch.reused+' reused · '+batch.encounters.length+' new encounters';
+  if(!batch.profiles.length&&!batch.encounters.length) {
+    $('error').textContent='These profiles are already in your library.';
+    return;
+  }
+  const start=profiles.length;
+  profiles.push(...batch.profiles);
+  book.encounters.push(...batch.encounters);
+  if(batch.encounters.length) enterFight(batch.encounters[0].id);
+  else if(fight()) {save(true);modal.close();}
+  else select(start,true);
+  if($('notice').hidden) notify(summary);
+}
+
 function downloadJSON(data,filename) {
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a');
@@ -19,7 +35,7 @@ function switcher(folder=null) {
     (inFight?'<label class="copies">Copies<input id="copies" type="number" value="1" min="1" max="100" required></label>':'')+'</div>'+
     (inFight?'<p class="hint">Select a profile to add the chosen number of copies to '+esc(fight().name)+'. Each NPC starts with its own resources.</p>':'')+
     '<div id="roster"></div><div class="line footer"><button id="import" class="ghost">'+icon('upload')+'Import</button><button id="export" class="ghost">'+icon('download')+'Export all</button></div>'+
-    '<input type="file" hidden accept=".json,application/json" id="file"><p class="hint">Profiles stay in this browser. Imports add profiles. Use Encounters → Backup for profiles and combat progress together.</p><p role="alert" id="error"></p>','wide');
+    '<input type="file" hidden accept=".json,application/json" id="file"><p class="hint">Profiles stay in this browser. Prep files reuse matching profiles. Standard imports add copies. Use Encounters → Backup for profiles and combat progress together.</p><p role="alert" id="error"></p>','wide');
   $('folderFilter').value=selected;
   const scope=()=>Number($('folderFilter').value);
   const target=()=>folders[scope()]||'';
@@ -36,7 +52,7 @@ function switcher(folder=null) {
   }
   function filter() {
     const q=Battle.lower($('query').value);
-    if($('demo')) $('demo').hidden=scope()>=0||!Battle.matches(demo,q)&&!'example npc'.includes(q);
+    if($('demo')) $('demo').hidden=scope()!==-2&&Battle.lower(target())!==Battle.lower(demo.folder)||!Battle.matches(demo,q)&&!'example npc'.includes(q);
     const list=profiles.map((p,i)=>({p,i})).filter(({p})=>
       (scope()===-2||Battle.lower(p.folder)===Battle.lower(target()))&&Battle.matches(p,q));
     if(folders.length) list.sort((a,b)=>a.p.folder.localeCompare(b.p.folder)||a.p.name.localeCompare(b.p.name));
@@ -68,7 +84,9 @@ function switcher(folder=null) {
     if(!file) return;
     try {
       if(file.size>5*1024*1024) throw Error('Import a JSON file up to 5 MB.');
-      const payload=JSON.parse(await file.text());
+      const payload=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+      if(!input.isConnected||!modal.open) return;
+      if(payload?.format===Prep.format) return importPrep(payload);
       if(payload?.version===3) throw Error('Use Encounters → Import backup to include combat progress.');
       const data=Profiles.unpack(payload);
       if(!input.isConnected||!modal.open) return;

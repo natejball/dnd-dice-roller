@@ -69,8 +69,8 @@ function encounterList() {
   openPanel('Encounters','<div class="line"><label class="search">'+icon('search')+'<input id="findFight" aria-label="Search encounters" placeholder="Search encounters or NPCs" type="search" autofocus></label>'+
     '<button class="gold" id="createFight">'+icon('plus')+'New</button></div><div id="fightList"></div>'+
     '<button id="sampleFight" class="ghost">'+icon('swords')+'Try sample encounter</button>'+
-    '<p class="hint">Try a spellblade, three infantry, a burning bridge and an alarm. Changes stay on this device. Backups include every profile, folder and encounter. Import adds a separate copy.</p>'+
-    '<div class="line footer"><button class="ghost" id="importFight">'+icon('upload')+'Import backup</button><button class="ghost" id="backup">'+icon('download')+'Backup</button></div>'+
+    '<p class="hint">The sample uses Testing Profiles. Use Import for a prep file or backup. Prep files reuse matching NPCs. Backups add separate copies of all profiles and encounters.</p>'+
+    '<div class="line footer"><button class="ghost" id="importFight">'+icon('upload')+'Import</button><button class="ghost" id="backup">'+icon('download')+'Backup</button></div>'+
     '<input id="backupFile" type="file" accept=".json,application/json" hidden><p role="alert" id="error"></p>','wide');
   function list() {
     const q=Battle.lower($('findFight').value);
@@ -93,7 +93,7 @@ function encounterList() {
   $('createFight').onclick=()=>editFight();
   $('sampleFight').onclick=()=>{
     const demo=[Profiles.validate(Profiles.example()),spellblade()];
-    const indices=demo.map(p=>profiles.findIndex(item=>JSON.stringify(p)===JSON.stringify({...item,folder:''})));
+    const indices=demo.map(p=>profiles.findIndex(item=>Profiles.sameTemplate(p,item)));
     if(profiles.length+indices.filter(i=>i<0).length>500) return $('error').textContent='Not enough room for sample profiles.';
     const e=Battle.create(uniqueFightName('The Burning Bridge'));
     demo.forEach((p,i)=>Battle.add(e,indices[i]>=0?indices[i]:profiles.push(p)-1,i?1:3));
@@ -108,9 +108,10 @@ function encounterList() {
     const input=ev.target,file=input.files[0],error=$('error');
     if(!file) return;
     try {
-      const data=JSON.parse(await file.text());
-      if(data.version!==3) throw Error('Use Profiles → Import for profile-only files.');
+      const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
       if(!input.isConnected||!modal.open) return;
+      if(data?.format===Prep.format) return importPrep(data);
+      if(data.version!==3) throw Error('Use Profiles → Import for profile-only files.');
       const incoming=Battle.merge(book,profiles,data);
       save(true);list();
       error.textContent='Imported '+incoming.length+' encounters and '+data.profiles.length+' profiles.';

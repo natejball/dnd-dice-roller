@@ -26,7 +26,11 @@ function notify(message) {
 try {
   storedVersion=localStorage.getItem(profileKey);
   const stored=storedVersion??localStorage.getItem('realm-dice.profiles.v1');
-  if(stored) ({profiles,book}=Battle.unpack(JSON.parse(stored)));
+  if(stored) {
+    const data=JSON.parse(stored);
+    ({profiles,book}=Battle.unpack(data));
+    if(data.testingFiled!==true) Profiles.fileExamples(profiles,spellblade());
+  }
   const prefs=JSON.parse(localStorage.getItem(storageKey)||'{}');
   if(Array.isArray(prefs.customDice)) customDice=[...new Set(prefs.customDice.filter(customSize))];
   if(['full','fast','instant'].includes(prefs.speed)) speed=prefs.speed;
@@ -44,7 +48,7 @@ function save(changed=false) {
         notify('Another tab changed your data. Export a combat backup before reloading this tab.');
         return;
       }
-      const version=JSON.stringify({version:3,profiles,book});
+      const version=JSON.stringify({version:3,testingFiled:true,profiles,book});
       localStorage.setItem(profileKey,version);
       storedVersion=version;
     }

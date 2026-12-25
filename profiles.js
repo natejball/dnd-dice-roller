@@ -1,6 +1,7 @@
 'use strict';
 
 const Profiles = ((engine) => {
+  const testing='Testing Profiles';
   const stats = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
   const types=['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'];
   const kinds={attack:'Attack',save:'Saving throw',auto:'Automatic damage',heal:'Healing',temp:'Temporary HP',combo:'Multiattack',roll:'Dice roll'};
@@ -31,7 +32,7 @@ const Profiles = ((engine) => {
   }
 
   function starter() {
-    return { ...blank(), name: 'Dungeon Master', role: 'Default profile', rolls: [
+    return { ...blank(), name: 'Dungeon Master', role: 'Default profile', folder:testing, rolls: [
       { key: 'initiative' }, { key: 'skill11' },
       { name: 'Longsword', formula: '1d8 + 3', icon: 'swords', hit: 5, type:'Slashing' },
       { name: 'Fireball', formula: '8d6', icon: 'flame', kind:'save', level:3, origin:'Spell', save:'DEX', dc:15, type:'Fire', onSave:'half', scale:'1d6' },
@@ -153,7 +154,7 @@ const Profiles = ((engine) => {
     return list.map(validate);
   }
   function example() {
-    return { ...blank(), name: 'Infantry', role: 'Example NPC', avatar: 'soldier', ac: 16, hp: 11,
+    return { ...blank(), name: 'Infantry', role: 'Example NPC', folder:testing, avatar: 'soldier', ac: 16, hp: 11,
       scores: [14,12,12,10,11,10], notes: 'Example unit. Edit these numbers to match your own stat block.',
       rolls: [
         { name: 'Spear', formula: '1d6 + 2', icon: 'swords', hit: 4, type: 'piercing' },
@@ -161,7 +162,21 @@ const Profiles = ((engine) => {
         { key: 'initiative' }, { key: 'skill11' }
       ] };
   }
+  function sameTemplate(a,b) {
+    return JSON.stringify({...a,folder:''})===JSON.stringify({...b,folder:''});
+  }
+  // Older releases shipped an untyped starter and a spellblade without slots.
+  // Only file exact, unfiled examples. Preserve the user's folders and edits.
+  function fileExamples(list,mage) {
+    const old=starter();
+    delete old.rolls[2].type;
+    old.rolls[3]={name:'Fireball',formula:'8d6',icon:'flame'};
+    delete old.rolls[4].kind;
+    const demos=[validate(starter()),validate(old),validate(example()),mage,{...mage,slots:Array(9).fill(0)}];
+    for(const p of list) if(!p.folder&&demos.some(d=>d.name===p.name&&sameTemplate(d,p))) p.folder=testing;
+  }
   return { blank, starter, example, actions, validate, unpack, stats, skills, symbols, avatars, signed, ability, check,
+    testing,sameTemplate,fileExamples,
     types,kinds,origins,kindOf,modifier,hitBonus,saveDC };
 })(typeof module === 'object' ? require('./dice.js') : Dice);
 
