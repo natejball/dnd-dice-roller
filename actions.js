@@ -19,12 +19,14 @@ function actionSummary(a,p) {
   return bits.join(' · ');
 }
 function signedFormula(f) {return /^[+−-]/.test(f)?f:'+'+f;}
-function actionRow(a,i,p) {
+function actionRow(a,i,p,casters) {
   const name=esc(a.name),symbol='<span class="symbol '+a.icon+'">'+icon(a.icon)+'</span>';
   if(a.bonus!=null) return '<button class="action" data-roll="'+i+'">'+symbol+'<span>'+name+'</span><small>'+Profiles.signed(a.bonus)+'</small></button>';
+  const left=casters.length&&a.level>0?Math.min(...casters.map(u=>Battle.remaining(u,p,a.level-1))):null;
+  const slot=left==null?'':'<span class="levelLeft '+(!left?'depleted':'')+'">'+left+' left</span>';
   const sub=esc(actionSummary(a,p));
   return '<div class="actionLine"><button class="action rich" data-roll="'+i+'" title="'+name+' · '+sub+' '+esc(a.detail)+'">'+symbol+
-    '<span class="actionText"><b>'+name+'</b><small>'+sub+'</small></span></button>'+
+    '<span class="actionText"><b>'+slot+name+'</b><small>'+sub+'</small></span></button>'+
     '<button class="square optionButton" data-options="'+i+'" title="Roll options" aria-label="Roll options for '+name+'">•••</button></div>';
 }
 function effectUnit(r) {
@@ -50,7 +52,7 @@ function historyScore(r) {
     (r.types.length>1?x.amount+(r.pending&&x.amount!==x.saved?'/'+x.saved:'')+' ':'')+x.type);
   return (head?esc(head)+' · ':'')+count+(tags.length?'<small>'+esc(tags.join(' · '))+'</small>':'');
 }
-function rollOptions(a,opts) {
+function rollOptions(a,opts,source) {
   const p=opts.profile,kind=Profiles.kindOf(a),combo=kind==='combo',attack=combo||kind==='attack';
   const list=Combat.sequence(a,p),damage=attack||kind==='auto'||kind==='save';
   const types=new Map(),saves=new Set();
@@ -97,10 +99,10 @@ function rollOptions(a,opts) {
       '<label id="saveNumber" hidden><span>Save bonus</span><input type="number" id="saveInput" min="-999" max="999" value="0"></label>'+
       '<label id="saveModeField" hidden>Save mode<select id="saveMode"><option value="normal">Normal</option><option value="advantage">Advantage</option><option value="disadvantage">Disadvantage</option></select></label></div>':'')+
     (damage?'<h4>Target defenses</h4><div class="grid">'+defenseRows+'</div>':'')+
-    '<p class="hint">Changes apply to this roll and its rerolls. '+(attack?'Attack bonuses apply to each strike. Extra damage uses each strike’s first damage type.':'')+'</p>'+
+    castingControls(a,opts)+'<p class="hint">Changes apply to this roll and its rerolls. '+(attack?'Attack bonuses apply to each strike. Extra damage uses each strike’s first damage type.':'')+'</p>'+
     '<p id="optError" role="alert"></p><div class="line footer"><span>'+opts.count+' unit'+(opts.count===1?'':'s')+(attack?' · '+opts.mode+(opts.ac!=null?' · AC '+opts.ac:''):'')+'</span><button class="gold" type="submit">'+icon('die')+'Roll</button></div></form>','wide');
   const redraw=()=>{
-    try {$('previewAction').innerHTML=preview();$('optError').textContent='';}
+    try {$('previewAction').innerHTML=preview();castingHint(a,opts);$('optError').textContent='';}
     catch(err) {$('optError').textContent=err.message;}
   };
   redraw();
@@ -122,6 +124,7 @@ function rollOptions(a,opts) {
   $('tuning').onsubmit=e=>{
     e.preventDefault();
     const options={...opts,...modifiers(),excluded,critMode:$('critMode')?.value};
+    options.freeCast=$('freeCast')?.checked===true;
     if(damage) options.defenses=Object.fromEntries([...types.keys()].map((key,i)=>[key,$('def'+i).value]));
     if(saves.size&&$('saveMethod').value==='roll') {
       options.saveBonus=$('saveInput').valueAsNumber;
@@ -129,20 +132,21 @@ function rollOptions(a,opts) {
     } else if(saves.size&&$('saveMethod').value==='manual') options.saveTotal=$('saveInput').valueAsNumber;
     try {
       for(const item of list) Combat.compile(item,options,combo);
+      prepareCast(a,options);
     } catch(err) {$('optError').textContent=err.message;return;}
     modal.close();
-    roll(a,options,p.name);
+    roll(a,options,source);
   };
 }
 function resultHeader(r,source,options) {
-  const sub=[source,r.level!=null?(r.level?'Level '+r.level:'Cantrip'):'',r.origin,
+  const sub=[source,r.slotNote,r.level!=null?(r.level?'Level '+r.level:'Cantrip'):'',r.origin,
     r.attack||r.kind==='roll'?r.mode:'',r.ac!=null?'AC '+r.ac:'',r.save?r.save+' DC '+r.dc:'',
     options.critMode==='never'?'Critical hits disabled':options.critMode==='onHit'?'Every hit critical':'',
     options.excluded?.size?options.excluded.size+' optional effects off':''].filter(Boolean);
   const tags=['roll','heal','temp'].includes(r.kind)?'':r.types.map(x=>'<span class="typePill">'+esc(x.type)+' <b>'+x.amount+(r.pending?' / '+x.saved:'')+'</b></span>').join('');
   return '<p class="subline">'+esc(sub.join(' · '))+'</p><div class="summary">'+summary(r)+'</div>'+
     (tags?'<div class="pills">'+tags+'</div>':'')+
-    (r.pending?'<p class="hint">Amounts show failed save / successful save. Use the action’s ••• menu to enter or roll a target save.</p>':'')+
+    (r.pending?'<p class="hint">Amounts show failed save / successful save.</p>':'')+
     (r.unresolved?'<p class="hint">Potential damage assumes unresolved attacks hit. Enter AC to resolve them.</p>':'')+
     (r.crits?'<p class="hint">'+r.crits+' critical hit'+(r.crits>1?'s':'')+' · Eligible dice doubled.</p>':'')+
     (r.detail?'<p class="reminderText">'+esc(r.detail)+'</p>':'');
@@ -150,6 +154,7 @@ function resultHeader(r,source,options) {
 function resultRow(row,r) {
   const title='#'+row.unit+(r.repeat>1?'.'+row.swing:'');
   const out=[];
+  if(row.actor) out.push('<b>'+esc(row.actor)+'</b>');
   if(r.kind==='combo') out.push('<b>'+esc(row.name)+'</b>');
   if(row.hit) out.push('<div><strong>'+statusOf(row)+' '+row.hit.total+'</strong> '+breakdown(row.hit)+'</div>');
   if(row.save&&row.lands!==false) out.push('<div><strong>'+row.save+' DC '+row.dc+'</strong> '+

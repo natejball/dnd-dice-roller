@@ -1,0 +1,166 @@
+/* DM library and encounter workspace */
+#encounters,.inFight #encounters .icon,#quickTrack,#vitals .icon,#features .icon{color:var(--gold)}
+.inFight #encounters{background:#4a3556;border-color:#c59a5f}
+#unitsLabel{display:flex;flex-direction:column;flex:1;gap:7px;min-width:0}
+#quickTrack{padding:0 2px;font-size:13px;gap:4px}
+#quickTrack .icon{width:15px}
+#switch{min-width:0}
+#switch .identity{min-width:0}
+.filters{margin-top:12px}
+.filters>label:first-child,.grow{flex:1;min-width:0}
+.filters select{width:100%}
+.filters .copies{flex-direction:row;align-items:center}
+.copies input{max-width:64px}
+.folderLabel{font-size:13px;font-weight:600;letter-spacing:.4px;color:var(--gold);padding:9px 0 4px;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+#members,#fightList,#featureList{overflow:auto;scrollbar-width:thin;max-height:38svh;margin:12px 0}
+#members label{margin:0;padding:10px;gap:10px;overflow-wrap:anywhere}
+#members label:hover{background:#ffffff08}
+#members small{margin-left:auto;color:var(--muted)}
+#members input{flex-shrink:0}
+#fightList .choose,#roster .choose{overflow:hidden}
+#sampleFight{width:100%;color:var(--gold)}
+.slotGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;padding:14px 0;text-align:center}
+.inFight{--scene:clamp(160px,calc(100svh - 649px),344px);--deck:clamp(460px,57svh,600px)}
+.inFight .wrap{max-width:1490px}
+.inFight .board{grid-template-columns:1fr 1.23fr 1fr}
+.inFight .left{border-color:#ceaa6d99}
+.inFight:not(.trayOpen) .tray,.inFight.trayOpen .right,.left.noActors>:not(#actions){display:none}
+#battleBar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 13px 9px 17px;margin-bottom:12px;
+  border:1px solid #bf965878;border-radius:12px;box-shadow:0 6px 28px #09051d33;background:linear-gradient(105deg,#2a1e38f7,#1a162dfc 55%,#171227f7)}
+#battleBar .tools{flex-shrink:0;gap:6px}
+#editFight{color:var(--gold);justify-content:flex-start;gap:12px}
+#editFight b{font:21px var(--serif);color:var(--light);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#editFight .icon:last-child{width:15px;color:var(--muted)}
+#battleBar .ghost,#addNPC{min-height:33px;font-size:13px;padding:0 11px}
+#nextRound{color:var(--gold)}
+#combatants{padding-bottom:10px;gap:9px}
+#actorCount{color:var(--muted);font:15px 'Segoe UI',sans-serif}
+#combatants .search{flex:0 0 36px}
+#actorQuery{height:32px;font-size:14px}
+#actors{padding-right:2px}
+.actorRow{display:flex;align-items:center;gap:2px;position:relative;border-radius:8px;padding-right:5px;border:1px solid transparent}
+.actorRow+.actorRow{margin-top:3px}
+.actorRow:hover{background:#ada6f509}
+.actorRow.picked{background:#4a375777;border-color:#a58ec455}
+.actorRow.isFocus{background:linear-gradient(100deg,#4e365c98,#3829429c);border-color:#d7b37d8c}
+.actorRow [data-task=focus]{display:block;text-align:left;flex:1;padding:6px 9px 10px}
+.actorRow .identity b{font:600 14px 'Segoe UI',sans-serif}
+.actorRow.picked .identity b,.include[aria-pressed=true]{color:var(--gold)}
+.actorRow .identity small{font-size:12px;margin-top:2px}
+.actorRow .status,#vitals .conditionLine{color:#eead88}
+.actorRow .square{height:32px;width:29px}
+.actorRow .square .icon{width:17px}
+.actorRow [data-task=tracker]{color:#8dd7bc}
+.healthLine{position:absolute;inset:auto 9px 5px;border-radius:5px;overflow:hidden;height:3px;background:#ffffff1b}
+.healthLine i{height:100%;display:block;background:linear-gradient(90deg,#559885,#84d8b1)}
+.actorRow.downed .identity small,.actorRow.downed [data-task=tracker]{color:#ffa69e}
+#features{border-top:1px solid var(--edge);padding-top:5px}
+#features .line b{font:17px var(--serif);color:var(--light)}
+#featureList{margin:0;max-height:78px}
+.featureRow{display:flex;align-items:center}
+.featureRow:hover{background:#ffffff09;border-radius:7px}
+.featureRow.used button:first-child{text-decoration:line-through;opacity:.6}
+.featureRow button:first-child{padding:7px 2px;justify-content:flex-start;flex:1;font-size:14px}
+.featureRow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.featureRow .icon{width:16px}
+#vitals{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:6px 0}
+#vitals .subtle{font-size:13px;padding:6px 4px}
+#vitals #group{color:var(--gold)}
+#vitals .conditionLine{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;padding:2px 5px}
+.inFight .combat{margin:4px 0 9px;align-items:end}
+.inFight .combat label{font-size:12px;gap:4px}
+.inFight .target{height:36px}
+#attackModes{display:flex;gap:3px;flex:1.75;align-items:center;border:1px solid var(--edge);background:#0e0c1c;padding:3px;border-radius:8px;height:36px}
+#attackModes button{flex:1;min-height:28px;color:var(--muted);font-size:13px}
+#attackModes button:first-child{flex:1.45}
+#attackModes [aria-pressed=true]{color:var(--light);background:#4a395c}
+.inFight #reset span,.inFight #roll kbd{display:none}
+.inFight #dice{gap:2px}
+.inFight #dice button .icon{width:clamp(21px,2vw,31px)}
+.inFight #dice button{font-size:12px}
+.inFight .tray h2{font-size:20px;gap:6px}
+.inFight .tray .tools{gap:0}
+.inFight .step button{width:28px}
+.inFight #modes .icon{display:none}
+.inFight #modes button{font-size:12px}
+.inFight .formula input{font-size:17px}
+.inFight #roll{font-size:19px}
+.inFight .tray .subtle{font-size:13px;padding:5px}
+.hpGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+#tracker .line:not(.footer){align-items:flex-end}
+#tracker .ghost{min-height:43px}
+#tracker .harm{color:#ffaea2;border-color:#df827857}
+#tracker .heal{color:#9eebbe;border-color:#76c89169}
+#tracker .footer{position:sticky;bottom:-24px;background:#1a172c;padding:12px 0 20px;margin-bottom:-20px}
+#tracker .footer button{flex-shrink:0}
+#trackError{font-size:13px;color:#ffab99}
+.rounds{flex:0 1 76px}
+#badges{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.conditionTag{border:1px solid #ebaf8770;background:#c1775921;padding:5px 9px;color:#fbc098;overflow-wrap:anywhere}
+.conditionTag .icon{width:14px}
+#slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;margin:10px 0 14px}
+#slots .hint{grid-column:1/-1}
+.slotRow{display:flex;gap:6px;align-items:center;padding:2px 4px;font:14px 'Segoe UI',sans-serif}
+.slotRow b{color:var(--gold)}
+.slotRow .square{font-size:19px;color:var(--light);height:30px;width:30px;background:#ffffff08}
+.slotMeter{background:linear-gradient(90deg,#c29bee var(--left),#ffffff18 var(--left));height:5px;flex:1;border-radius:5px}
+.casting{background:#302643;padding:9px 14px 12px;border-radius:8px}
+.casting .hint{margin:0;color:var(--gold)}
+.casting .flag{margin-top:5px}
+.levelLeft{float:right;color:var(--gold);font-size:12px;font-weight:400;margin-left:4px}
+.levelLeft.depleted{color:#ffad9d}
+#notice{z-index:10}
+@media(max-width:1050px){
+  .inFight .tray h2{font-size:17px}
+  .inFight .tray h2 .icon,.inFight #customDie .icon{display:none}
+  .inFight #modes button{font-size:11px;padding-inline:0}
+  .inFight #modes{grid-template-columns:.87fr 1.13fr 1.3fr}
+  .inFight #dice button{font-size:11px}
+  .inFight .tray .line{gap:4px}
+  .inFight #dice button .icon{width:20px}
+  #quickTrack .icon{display:none}
+}
+@media(max-width:900px){
+  .inFight{--scene:210px}
+  .inFight .board{grid-template-columns:minmax(265px,1fr) 1.25fr}
+  .inFight .tray{grid-column:1/-1;height:auto}
+}
+@media(max-width:720px){
+  #unitsLabel{gap:4px}
+  .inFight{--scene:190px}
+  .inFight .wrap{max-width:540px}
+  .inFight .tray{order:0}
+  #combatants{height:394px}
+  #battleBar{flex-wrap:wrap;gap:5px;padding:10px}
+  #battleBar .tools{width:100%;justify-content:space-between}
+  #editFight b{font-size:19px}
+  #tracker .footer{bottom:-20px}
+  .slotGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .nav{gap:5px}
+  .nav .tools{gap:4px}
+  .nav .ghost{font-size:12px;padding-inline:7px}
+  .filters{flex-wrap:wrap}
+  .filters .copies{flex-basis:100%}
+  .filters select{max-width:100%}
+}
+@media(max-width:530px){
+  .nav .ghost .icon{display:none}
+  h1{font-size:18px;letter-spacing:.6px}
+  .nav .square{width:28px}
+  #slots{grid-template-columns:1fr}
+  .line.adjust,.line.filters,#tracker .line{gap:6px}
+  .rounds{flex-basis:59px}
+  #tracker .ghost{font-size:13px}
+  #tracker .ghost .icon{display:none}
+  #tracker .footer .gold{font-size:13px}
+  #tracker .hpGrid{gap:6px}
+  #tracker .hpGrid label{font-size:12px}
+  #vitals .subtle{font-size:12px}
+  #importFight,#backup{font-size:12px}
+}
+@media(max-width:365px){
+  h1 img{display:none}
+  h1{font-size:16px}
+  #battleBar .ghost{padding-inline:7px}
+  .nav .ghost{padding-inline:5px}
+}

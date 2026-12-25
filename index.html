@@ -6,24 +6,29 @@
   <meta name="theme-color" content="#110e20">
   <title>Realm Dice • D&amp;D roller</title>
   <link rel="icon" href="assets/crest.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=profiles">
-  <link rel="stylesheet" href="actions.css?v=profiles">
-  <script defer src="dice.js?v=profiles"></script>
-  <script defer src="profiles.js?v=profiles"></script>
-  <script defer src="combat.js?v=profiles"></script>
+  <link rel="stylesheet" href="style.css?v=encounters">
+  <link rel="stylesheet" href="actions.css?v=encounters">
+  <script defer src="dice.js?v=encounters"></script>
+  <script defer src="profiles.js?v=encounters"></script>
+  <script defer src="combat.js?v=encounters"></script>
   <script defer src="icons.js"></script>
   <script defer src="motion.js"></script>
-  <script defer src="stage.js?v=profiles"></script>
-  <script defer src="spellblade.js?v=profiles"></script>
-  <script defer src="actions.js?v=profiles"></script>
-  <script defer src="editor.js?v=profiles"></script>
-  <script defer src="app.js?v=profiles"></script>
+  <script defer src="stage.js?v=encounters"></script>
+  <script defer src="spellblade.js?v=encounters"></script>
+  <script defer src="actions.js?v=encounters"></script>
+  <script defer src="editor.js?v=encounters"></script>
+  <link rel="stylesheet" href="encounters.css?v=encounters">
+  <script defer src="encounters.js?v=encounters"></script>
+  <script defer src="encounter-ui.js?v=encounters"></script>
+  <script defer src="library.js?v=encounters"></script>
+  <script defer src="app.js?v=encounters"></script>
 </head>
 <body>
   <header>
     <div class="nav wrap">
       <h1><img src="assets/crest.svg" alt="" width="44" height="46">Realm Dice</h1>
       <div class="tools">
+        <button id="encounters" class="ghost"><i data-icon="swords"></i>Encounters</button>
         <button id="profiles" class="ghost"><i data-icon="users"></i>Profiles</button>
         <button id="settings" class="square" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
       </div>
@@ -35,18 +40,34 @@
       <button id="latest" hidden title="Show roll details"></button>
       <p id="announcement" role="status" class="sr"></p>
     </section>
+    <div id="battleBar" class="wrap" hidden></div>
     <div class="board wrap">
+      <section class="card" id="combatants" aria-label="Encounter roster" hidden>
+        <div class="line"><h2><i data-icon="users"></i>NPCs <small id="actorCount"></small></h2>
+          <button id="addNPC" class="ghost"><i data-icon="plus"></i>Add NPCs</button></div>
+        <label class="search"><i data-icon="search"></i><input type="search" id="actorQuery" aria-label="Search encounter" placeholder="Find an NPC or condition"></label>
+        <div id="actors" class="scroll"></div>
+        <div id="features"></div>
+      </section>
       <section class="card left" aria-label="Character actions">
         <div class="line profileLine">
           <button id="switch" aria-label="Switch profile" aria-haspopup="dialog"></button>
           <button class="square" id="edit" title="Edit profile" aria-label="Edit profile"><i data-icon="pencil"></i></button>
         </div>
+        <div id="vitals" hidden></div>
         <div class="line controls combat">
-          <label>Units<span class="step">
+          <div id="attackModes" hidden>
+            <button data-attack-mode="normal" aria-pressed="true">Normal</button>
+            <button data-attack-mode="advantage" aria-pressed="false" title="Advantage">Adv</button>
+            <button data-attack-mode="disadvantage" aria-pressed="false" title="Disadvantage">Dis</button>
+          </div>
+          <div id="unitsLabel"><div class="line"><label for="units">Units</label>
+            <button type="button" id="quickTrack" class="subtle" title="Track these units in a new encounter"><i data-icon="heart"></i>Track</button>
+          </div><span class="step">
             <button type="button" data-step="-1" aria-label="Remove unit">−</button>
             <input type="number" id="units" value="1" min="1" max="100" required aria-label="Units">
             <button type="button" data-step="1" aria-label="Add unit">+</button>
-          </span></label>
+          </span></div>
           <label>Target AC<span class="target"><i data-icon="shield"></i><input id="ac" type="number" min="0" max="999" placeholder="Optional" aria-label="Target AC"></span></label>
         </div>
         <div class="tabs" id="tabs" aria-label="Roll categories">

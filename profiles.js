@@ -24,7 +24,7 @@ const Profiles = ((engine) => {
 
   function blank() {
     return {
-      name: '', role: '', avatar: 'hood', ac: null, hp: null, proficiency: 2, initiative: null,
+      name: '', role: '', folder:'', slots:Array(9).fill(0), avatar: 'hood', ac: null, hp: null, proficiency: 2, initiative: null,
       scores: stats.map(() => 10), saves: stats.map(() => false), skills: skills.map(() => 0),
       rolls: [{ key: 'initiative' }, { key: 'skill11' }]
     };
@@ -72,6 +72,9 @@ const Profiles = ((engine) => {
       ac: number(p.ac, 0, 999, true), hp: number(p.hp, 0, 9999999, true),
       proficiency: number(p.proficiency, 0, 99), initiative: number(p.initiative, -999, 999, true) };
     out.notes = label(p.notes ?? '', false, 800);
+    out.folder = label(p.folder,false,60);
+    assert(Array.isArray(p.slots)&&p.slots.length===9);
+    out.slots=p.slots.map(v=>number(v,0,99));
     assert(Array.isArray(p.scores) && p.scores.length === 6);
     assert(Array.isArray(p.saves) && p.saves.length === 6 && p.saves.every(s => typeof s === 'boolean'));
     assert(Array.isArray(p.skills) && p.skills.length === skills.length);

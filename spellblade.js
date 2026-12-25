@@ -5,7 +5,7 @@ function spellblade() {
   const rules=typeof module==='object'?require('./profiles.js'):Profiles;
   return rules.validate({
     ...rules.blank(),name:'Seren Ashvale',role:'Level 18 spellblade',avatar:'mage',
-    ac:21,hp:225,proficiency:6,scores:[22,18,18,22,14,16],saves:[false,false,true,true,true,false],
+    ac:21,hp:225,proficiency:6,slots:[4,3,3,3,3,1,1,1,1],scores:[22,18,18,22,14,16],saves:[false,false,true,true,true,false],
     skills:rules.skills.map(([name])=>['Athletics','Arcana','Perception'].includes(name)?1:0),
     notes:'Example NPC. Strength and Intelligence are both +6. Spell attacks use INT and proficiency for +12. Spell save DC 20. Choose an action to roll immediately or use the dots to adjust a single cast or target.',
     rolls:[
