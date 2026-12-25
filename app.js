@@ -440,7 +440,7 @@ $('settings').onclick=()=>{
     '<h3>Rolling dice</h3><p>Choose a die or type a formula like <b>2d6 + 1d4 − 1</b>. Try <b>4d6kh3</b> to keep the highest three, or <b>2d20kl1</b> to keep the lowest. Advantage and disadvantage apply to single d20 rolls and attacks.</p>'+
     '<p>Press <kbd>Space</kbd> from the page to roll the tray. Press <kbd>/</kbd> to find a profile. Units and target AC apply to profile actions. The tray shows up to six dice. Select a result for every roll.</p>'+
     '<h3>Data &amp; randomness</h3><p>Results use Web Crypto with rejection sampling. Animation never changes the outcome. Profiles stay in this browser. History clears when you reload.</p>'+
-    '<a class="auditLink" href="fairness.html" target="_blank" rel="noopener">Run roll fairness checks in a new tab ↗</a>');
+    '<a class="auditLink" href="fairness.html?v=d100" target="_blank" rel="noopener">Run roll fairness checks in a new tab ↗</a>');
   $('speed').value=speed;
   $('speed').onchange=e=>{speed=e.target.value;save();};
   $('pairedPercentile').checked=pairedPercentile;
