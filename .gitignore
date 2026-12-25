@@ -1,3 +1,6 @@
+# Private exports
+realm-dice-profiles*.json
+
 # Logs
 logs
 *.log

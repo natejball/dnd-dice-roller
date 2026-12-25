@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#110e20">
+  <title>Realm Dice • D&amp;D roller</title>
+  <link rel="icon" href="assets/crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="dice.js"></script>
+  <script defer src="profiles.js"></script>
+  <script defer src="combat.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="stage.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="nav wrap">
+      <h1><img src="assets/crest.svg" alt="" width="44" height="46">Realm Dice</h1>
+      <div class="tools">
+        <button id="profiles" class="ghost"><i data-icon="users"></i>Profiles</button>
+        <button id="settings" class="square" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="scene" aria-label="3D dice and latest result">
+      <button type="button" id="stage" aria-label="Roll dice tray"><canvas aria-hidden="true"></canvas></button>
+      <button id="latest" hidden title="Show roll details"></button>
+      <p id="announcement" role="status" class="sr"></p>
+    </section>
+    <div class="board wrap">
+      <section class="card left" aria-label="Character actions">
+        <div class="line profileLine">
+          <button id="switch" aria-label="Switch profile" aria-haspopup="dialog"></button>
+          <button class="square" id="edit" title="Edit profile" aria-label="Edit profile"><i data-icon="pencil"></i></button>
+        </div>
+        <div class="line controls combat">
+          <label>Units<span class="step">
+            <button type="button" data-step="-1" aria-label="Remove unit">−</button>
+            <input type="number" id="units" value="1" min="1" max="100" required aria-label="Units">
+            <button type="button" data-step="1" aria-label="Add unit">+</button>
+          </span></label>
+          <label>Target AC<span class="target"><i data-icon="shield"></i><input id="ac" type="number" min="0" max="999" placeholder="Optional" aria-label="Target AC"></span></label>
+        </div>
+        <div class="tabs" id="tabs" aria-label="Roll categories">
+          <button data-tab="actions" aria-pressed="true">Actions</button>
+          <button data-tab="checks" aria-pressed="false">Checks</button>
+          <button data-tab="saves" aria-pressed="false">Saves</button>
+          <button id="addAction" title="Add action" aria-label="Add action"><i data-icon="plus"></i></button>
+        </div>
+        <div class="scroll" id="actions"></div>
+      </section>
+      <section class="card tray" aria-label="Free roll">
+        <div class="line">
+          <h2><i data-icon="die"></i>Dice Tray</h2>
+          <button id="reset" class="subtle" title="Reset dice tray"><i data-icon="reset"></i>Reset</button>
+        </div>
+        <div id="dice" aria-label="Select die"></div>
+        <div class="line controls">
+          <label>Quantity<span class="step">
+            <button type="button" data-step="-1" aria-label="Remove die">−</button>
+            <input type="number" id="quantity" min="1" max="200" value="1" required aria-label="Quantity">
+            <button type="button" data-step="1" aria-label="Add die">+</button>
+          </span></label>
+          <label>Modifier<span class="step">
+            <button type="button" data-step="-1" aria-label="Decrease modifier">−</button>
+            <input type="number" id="modifier" min="-1000000" max="1000000" value="0" required aria-label="Modifier">
+            <button type="button" data-step="1" aria-label="Increase modifier">+</button>
+          </span></label>
+        </div>
+        <div id="modes" aria-label="d20 mode">
+          <button data-mode="normal" aria-pressed="true">Normal</button>
+          <button data-mode="advantage" aria-pressed="false"><i data-icon="up"></i>Advantage</button>
+          <button data-mode="disadvantage" aria-pressed="false"><i data-icon="down"></i>Disadvantage</button>
+        </div>
+        <form id="rollForm">
+          <label class="formula" title="Edit dice notation"><i data-icon="pencil"></i>
+            <input id="formula" value="1d20" maxlength="160" spellcheck="false" autocomplete="off" aria-label="Dice formula" placeholder="2d6 + 4">
+          </label>
+          <button id="roll" class="gold" type="submit" title="Roll dice (Space)"><i data-icon="die"></i>Roll<kbd>Space</kbd></button>
+        </form>
+      </section>
+      <section class="card right" aria-label="Roll history">
+        <div class="line">
+          <h2><i data-icon="history"></i>Roll History</h2>
+          <button id="clear" class="square" aria-label="Clear history" title="Clear history" disabled><i data-icon="trash"></i></button>
+        </div>
+        <div id="history" class="scroll"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <div id="notice" role="alert" hidden></div>
+</body>
+</html>
