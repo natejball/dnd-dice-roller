@@ -40,6 +40,7 @@ const DiceStage = (() => {
   }
 
   const shapes = new Map();
+  const maxFaces=100;
   const standardSizes=[4,6,8,10,12,20];
 
   // Clip each tangent plane against all the other planes. This constructs one
@@ -98,7 +99,7 @@ const DiceStage = (() => {
   }
   function geometry(sides) {
     // Very large dice use a reusable jewel with the exact result on its face.
-    if(sides>64) return geometry(12);
+    if(sides>maxFaces) return geometry(12);
     if (shapes.has(sides)) return shapes.get(sides);
     if(!standardSizes.includes(sides)) {
       const faces=cutGem(sides);
@@ -131,7 +132,7 @@ const DiceStage = (() => {
     return faces;
   }
 
-  function visibleDice(result) {
+  function visibleDice(result,paired=false) {
     const out=[];
     // Keep the animation bounded even for a full formation of multiattackers.
     for(const row of result.rows) {
@@ -140,7 +141,7 @@ const DiceStage = (() => {
         for(const group of roll.groups) {
           for(const face of group.faces || []) {
             const item = { ...face, sides:group.sides, damage:!!row.hit && roll!==row.hit };
-            if (group.sides===100) {
+            if (paired && group.sides===100) {
               const n=face.value%100;
               out.push({...item,sides:10,value:Math.floor(n/10)||10,tens:true},
                        {...item,sides:10,value:n%10||10,ones:true});
@@ -153,23 +154,53 @@ const DiceStage = (() => {
     return out;
   }
 
-  function paintDie(c,item,x,y,r,track,pose) {
-    const custom=!standardSizes.includes(item.sides);
-    const jewel=item.sides>64;
+  function model(item) {
+    const jewel=item.sides>maxFaces;
     const faces=geometry(item.sides);
     const front=faces.find(f=>f.number===(jewel?12:item.value));
+    return {faces,front,jewel};
+  }
+
+  // Share one sheet of gold numerals during dense throws. Hundreds of tiny
+  // rotated text layouts per frame are expensive when six d100s roll together.
+  // The settled faces still use full-resolution text.
+  let numerals;
+  function paintNumber(c,label,size) {
+    if(!numerals) {
+      numerals=document.createElement('canvas');
+      numerals.width=640;numerals.height=480;
+      const ctx=numerals.getContext('2d');
+      ctx.fillStyle='#ffe4a3';
+      ctx.font='bold 40px Georgia, serif';
+      ctx.textAlign='center';
+      for(let i=0;i<100;i++) ctx.fillText(i+1,(i%10)*64+32,Math.floor(i/10)*48+37,55);
+    }
+    const id=label-1;
+    c.drawImage(numerals,(id%10)*64,Math.floor(id/10)*48,64,48,-size*.8,-size*.6,size*1.6,size*1.2);
+  }
+
+  function paintDie(c,item,x,y,r,track,pose) {
+    const custom=!standardSizes.includes(item.sides);
+    const {faces,front,jewel}=model(item);
+    const dense=faces.length>48;
+    const moving=dense && pose.t<.98;
     const base=[front.right,front.up,front.n];
     // Keep the resting body visibly three-dimensional for flat-facing solids.
     const tip=item.sides===6 ? .38 : item.sides===4 ? .12 : 0;
     const turn=item.sides===6 ? -.46 : item.sides===4 ? -.68 : item.sides===2 ? -.26 : 0;
-    const rx=tip+pose.pitch, ry=turn+pose.lean, rz=pose.twist;
+    const rx=tip+pose.pitch, ry=turn+pose.lean*(dense?.38:1), rz=pose.twist;
     const spin=ThrowMotion.rotation(track.axis,pose.angle);
     const sx=sin(rx),cx=cos(rx),sy=sin(ry),cy=cos(ry),sz=sin(rz),cz=cos(rz);
-    function rotate(v) {
+    function axis(v) {
       const [a,b,z]=transform(spin,transform(base,v));
       const d=b*cx-z*sx, e=b*sx+z*cx;
       const f=a*cy+e*sy, g=e*cy-a*sy;
       return [f*cz-d*sz,f*sz+d*cz,g];
+    }
+    // Compose rotations once for this frame, then project each polygon only once.
+    const u=axis([1,0,0]),v=axis([0,1,0]),w=axis([0,0,1]);
+    function rotate([a,b,d]) {
+      return [a*u[0]+b*v[0]+d*w[0],a*u[1]+b*v[1]+d*w[1],a*u[2]+b*v[2]+d*w[2]];
     }
     const cam=5;
     function project(v) {
@@ -177,8 +208,8 @@ const DiceStage = (() => {
       const scale=.96*r*cam/(cam-z);
       return [a*scale,-b*scale];
     }
-    function polygon(pts) {
-      c.beginPath();
+    function polygon(pts,append=false) {
+      if(!append) c.beginPath();
       pts.forEach(([a,b],i) => i ? c.lineTo(a,b) : c.moveTo(a,b));
       c.closePath();
     }
@@ -187,37 +218,45 @@ const DiceStage = (() => {
     if(!item.kept) c.globalAlpha=1-.47*pose.t**3;
     c.lineJoin='round';
     const hue=item.damage ? 188 : custom ? 239 : 263;
-    const visible=faces.filter(f=>rotate(f.n)[2]*cam>dot(f.n,f.center));
-    for (const face of visible) {
-      const n=rotate(face.n), [cx,cy]=project(face.center);
+    const visible=[];
+    const sheen=c.createLinearGradient(-r,-r,r*.55,r);
+    sheen.addColorStop(0,'#fff9ff80');
+    sheen.addColorStop(.25,'#f8bdff10');
+    sheen.addColorStop(.33,'#ffe6ff30');
+    sheen.addColorStop(.34,'#ffe6ff0a');
+    sheen.addColorStop(.7,'#835efa10');
+    sheen.addColorStop(1,'#caa5ff49');
+    for (const face of faces) {
+      const n=rotate(face.n);
+      if(n[2]*cam<=dot(face.n,face.center)) continue;
+      const [cx,cy]=project(face.center);
       const pts=face.pts.map(project);
+      visible.push(pts);
+      const focus=dense&&face===front&&!moving;
       const light=dot(n,[-.43,.69,.56]);
       const L=24+18*light+3*sin(face.number*7);
       const size=face.radius*r;
-      const g=c.createLinearGradient(cx-size*.7,cy-size,cx+size*.45,cy+size*.7);
-      g.addColorStop(0,'hsl('+(hue-9)+' 83% '+(L+25)+'%)');
-      g.addColorStop(.48,'hsl('+hue+' 66% '+L+'%)');
-      g.addColorStop(1,'hsl('+(hue+11)+' 74% '+Math.max(9,L-17)+'%)');
       polygon(pts);
-      c.fillStyle=g; c.fill();
+      if(moving) {
+        c.fillStyle='hsl('+hue+' 70% '+Math.round(L)+'%)';
+      } else {
+        const g=c.createLinearGradient(cx-size*.7,cy-size,cx+size*.45,cy+size*.7);
+        g.addColorStop(0,'hsl('+(hue-9)+' 83% '+(L+25)+'%)');
+        g.addColorStop(.48,'hsl('+hue+' 66% '+L+'%)');
+        g.addColorStop(1,'hsl('+(hue+11)+' 74% '+Math.max(9,L-17)+'%)');
+        c.fillStyle=g;
+      }
+      c.fill();
       c.lineWidth=Math.max(.85,r*.023);
       c.strokeStyle='#3c213b'; c.stroke();
       const inset=k=>pts.map(([u,v])=>[cx+(u-cx)*k,cy+(v-cy)*k]);
-      polygon(inset(.89)); c.lineWidth=Math.max(.46,r*.007);
-      c.strokeStyle='rgba(254,217,145,.55)'; c.stroke();
-      c.save();
-      c.clip();
-      const sheen=c.createLinearGradient(-r,-r,r*.55,r);
-      sheen.addColorStop(0,'#fff9ff80');
-      sheen.addColorStop(.25,'#f8bdff10');
-      sheen.addColorStop(.33,'#ffe6ff30');
-      sheen.addColorStop(.34,'#ffe6ff0a');
-      sheen.addColorStop(.7,'#835efa10');
-      sheen.addColorStop(1,'#caa5ff49');
-      c.fillStyle=sheen; c.fillRect(-r,-r,2*r,2*r);
-      c.restore();
+      if(!moving) {
+        polygon(inset(.89)); c.lineWidth=focus?Math.max(1,r*.019):Math.max(.46,r*.007);
+        c.strokeStyle=focus?'#fff0b5':'rgba(254,217,145,.55)'; c.stroke();
+      }
+      c.fillStyle=sheen; c.fill();
       // Fine inclusions and reflections in the polished faces.
-      if(r>55) {
+      if(r>55 && !dense) {
         c.save();
         c.clip();
         c.fillStyle='rgba(255,237,251,.65)';
@@ -228,7 +267,7 @@ const DiceStage = (() => {
         }
         c.restore();
       }
-      if(n[2]<.22||!face.number||(jewel&&face!==front)) continue;
+      if(n[2]<(moving?.4:.22)||!face.number||(jewel&&face!==front)) continue;
       const vec=v=>sub(project(add(face.center,mul(v,.05))),[cx,cy]).map(a=>a/.05/r);
       const [xx,xy]=vec(face.right), [yx,yy]=vec(mul(face.up,-1));
       let label=jewel ? item.value : face.number;
@@ -236,8 +275,13 @@ const DiceStage = (() => {
       if(item.ones && face.number===10) label=0;
       c.save();
       c.transform(xx,xy,yx,yy,cx,cy);
-      const fs=size*(jewel ? Math.min(1,2.55/String(label).length) : custom ? .93 : face.pts.length===3?.70:face.pts.length===5?.95:.94);
-      if(custom&&face!==front) c.globalAlpha*=.7;
+      const fs=size*(jewel ? Math.min(1,2.55/String(label).length) : focus ? 1.12 : custom ? .93 : face.pts.length===3?.70:face.pts.length===5?.95:.94);
+      if(custom&&face!==front) c.globalAlpha*=dense?.58:.7;
+      if(moving) {
+        paintNumber(c,label,fs);
+        c.restore();
+        continue;
+      }
       c.font='bold '+fs+'px Georgia, serif';
       c.textAlign='center';
       const gold=c.createLinearGradient(0,-.4*fs,0,.43*fs);
@@ -252,8 +296,10 @@ const DiceStage = (() => {
     const rim=c.createLinearGradient(-r,-r*.8,r*.7,r);
     for (const [pos,color] of [[0,'#ffdd8a'],[.2,'#fffce9'],[.5,'#d59c5b'],[.68,'#ffeab0'],[1,'#b9763b']]) rim.addColorStop(pos,color);
     c.strokeStyle=rim;
-    c.lineWidth=Math.max(1,r*.016);
-    for(const f of visible) {polygon(f.pts.map(project)); c.stroke();}
+    c.lineWidth=dense?Math.max(.55,r*.009):Math.max(1,r*.016);
+    c.beginPath();
+    for(const pts of visible) polygon(pts,true);
+    c.stroke();
     c.restore();
   }
 
@@ -345,9 +391,9 @@ const DiceStage = (() => {
       });
       if(p<1) raf=requestAnimationFrame(render);
     }
-    function show(result, speed='instant') {
+    function show(result, speed='instant', paired=false) {
       rolled=!!result;
-      current=result ? visibleDice(result) : [{sides:20,value:20,kept:true}];
+      current=result ? visibleDice(result,paired) : [{sides:20,value:20,kept:true}];
       duration=speed==='full'?1040:speed==='fast'?380:0;
       tracks=ThrowMotion.plan(current.length,duration?Math.random:()=>.5);
       started=performance.now();
@@ -358,6 +404,6 @@ const DiceStage = (() => {
     show(null);
     return show;
   }
-  return {attach,geometry,visibleDice};
+  return {attach,geometry,visibleDice,model,maxFaces};
 })();
 if (typeof module === 'object') module.exports=DiceStage;

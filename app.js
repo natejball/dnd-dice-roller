@@ -14,7 +14,7 @@ let customDice=[];
 let currentTab='actions', mode='normal', sides=20, noticeTimer;
 let profiles=[Profiles.validate(Profiles.starter()),Profiles.validate(Profiles.example())];
 let active=0, speed=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'full';
-let persist=true;
+let persist=true,pairedPercentile=false;
 function notify(message) {
   clearTimeout(noticeTimer);
   $('notice').textContent=message;
@@ -27,6 +27,7 @@ try {
   const prefs=JSON.parse(localStorage.getItem(storageKey)||'{}');
   if(Array.isArray(prefs.customDice)) customDice=[...new Set(prefs.customDice.filter(customSize))];
   if(['full','fast','instant'].includes(prefs.speed)) speed=prefs.speed;
+  pairedPercentile=prefs.pairedPercentile===true;
   if(Number.isInteger(prefs.active)&&profiles[prefs.active]) active=prefs.active;
 } catch {
   persist=false;
@@ -36,7 +37,7 @@ function save(changed=false) {
   try {
     if(!persist) throw Error();
     if(changed) localStorage.setItem(profileKey,JSON.stringify({version:1,profiles}));
-    localStorage.setItem(storageKey,JSON.stringify({active,speed,customDice}));
+    localStorage.setItem(storageKey,JSON.stringify({active,speed,customDice,pairedPercentile}));
   } catch { notify('Local storage unavailable. Export your profiles before closing.'); }
 }
 function openPanel(title,html,cls='') {
@@ -219,7 +220,7 @@ function roll(action,options,source) {
       cost+=result.rows.length*(result.rows[0].value.groups.reduce((n,g)=>n+(g.faces?.length||1),0)+2);
       if(cost>50000&&i>0) {history.splice(i);break;}
     }
-    show(r,speed);
+    show(r,speed,pairedPercentile);
     $('latest').innerHTML=summary(r)+icon('chevron');
     $('latest').hidden=false;
     $('announcement').textContent=source+' '+action.name+' '+$('latest').textContent;
@@ -435,11 +436,18 @@ function editProfile(index,add=false,copy=null) {
 }
 $('settings').onclick=()=>{
   openPanel('Settings','<label>3D dice animation<select id="speed"><option value="full">Full</option><option value="fast">Fast</option><option value="instant">Instant</option></select></label>'+
+    '<label class="flag"><input id="pairedPercentile" type="checkbox">Show percentile rolls as two d10s instead of one d100</label>'+
     '<h3>Rolling dice</h3><p>Choose a die or type a formula like <b>2d6 + 1d4 − 1</b>. Try <b>4d6kh3</b> to keep the highest three, or <b>2d20kl1</b> to keep the lowest. Advantage and disadvantage apply to single d20 rolls and attacks.</p>'+
     '<p>Press <kbd>Space</kbd> from the page to roll the tray. Press <kbd>/</kbd> to find a profile. Units and target AC apply to profile actions. The tray shows up to six dice. Select a result for every roll.</p>'+
     '<h3>Data &amp; randomness</h3><p>Results use Web Crypto with rejection sampling. Animation never changes the outcome. Profiles stay in this browser. History clears when you reload.</p>'+
     '<a class="auditLink" href="fairness.html" target="_blank" rel="noopener">Run roll fairness checks in a new tab ↗</a>');
   $('speed').value=speed;
   $('speed').onchange=e=>{speed=e.target.value;save();};
+  $('pairedPercentile').checked=pairedPercentile;
+  $('pairedPercentile').onchange=e=>{
+    pairedPercentile=e.target.checked;
+    save();
+    if(!$('latest').hidden && history.length) show(history[0].r,'instant',pairedPercentile);
+  };
 };
 updateFormula();refresh();renderHistory();

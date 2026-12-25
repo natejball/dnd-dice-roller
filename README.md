@@ -35,13 +35,15 @@ Advantage and disadvantage apply to rolls with one eligible d20. The limit is 20
 
 ## Implementation
 
-The engine buffers 32-bit samples from Web Crypto and uses rejection sampling to avoid modulo bias. A missing random source stops the roll. Each result is computed before the animation. The renderer projects numbered 3D polyhedra onto a canvas and shows up to six dice, including paired d10s for percentiles. The full breakdown remains available. Choose Full, Fast or Instant in Settings.
+The engine buffers 32-bit samples from Web Crypto and uses rejection sampling to avoid modulo bias. A missing random source stops the roll. Each result is computed before the animation. The renderer projects numbered 3D polyhedra onto a canvas and shows up to six dice. The full breakdown remains available. Choose Full, Fast or Instant in Settings.
 
-Each animated throw varies its trajectory, spin axis, impact timing, rebound height and resting angle. Visual variation uses a separate random source. Dice through d64 have individual numbered faces, including a 30-sided rhombic triacontahedron and a 41-sided polyhedron. Larger sizes use a reusable jewel displaying the exact roll, except for paired percentile dice.
+Each animated throw varies its trajectory, spin axis, impact timing, rebound height and resting angle. Visual variation uses a separate random source. Every die from d2 through d100 has one numbered face per possible outcome. Above d100, a reusable jewel displays the exact roll.
+
+Both `d100` and `d%` show one 100-faced die by default. To see two d10s instead, enable the percentile option under **Settings**. Switching the display preserves the result and roll history.
 
 ## Fairness checks
 
-Open **Settings → Run roll fairness checks** or visit the [check page](https://natejball.github.io/dnd-dice-roller/fairness.html). It runs on demand in a separate tab. See the [first sample and test design](tests/fairness-results.md) for the full results and interpretation.
+Open **Settings → Run roll fairness checks** or visit the [check page](https://natejball.github.io/dnd-dice-roller/fairness.html). The default test samples every size from d2 through d100. The quick test covers ten sizes. Both include d20 advantage and disadvantage and run in a separate tab. See the [full d2–d100 results](tests/d2-d100-results.md) and [original quick test](tests/fairness-results.md).
 
 Run `node --test tests/*.test.js` on Node 22 or later for the engine, statistics and animation tests. For an optional browser smoke test with Chrome and Playwright installed, run `node tests/browser.cjs`.
 

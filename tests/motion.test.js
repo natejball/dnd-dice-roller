@@ -6,8 +6,8 @@ const stage=require('../stage');
 const Dice=require('../dice');
 const Profiles=require('../profiles');
 
-test('d2 to d64 each have one numbered drawable face per outcome',()=>{
-  for(let sides=2;sides<=64;sides++) {
+test('d2 to d100 each have one numbered drawable face per outcome',()=>{
+  for(let sides=2;sides<=100;sides++) {
     const faces=stage.geometry(sides);
     const labels=faces.filter(f=>f.number).map(f=>f.number).sort((a,b)=>a-b);
     assert.deepEqual(labels,Array.from({length:sides},(_,i)=>i+1));
@@ -18,10 +18,44 @@ test('d2 to d64 each have one numbered drawable face per outcome',()=>{
   }
   assert.ok(stage.geometry(30).every(f=>f.pts.length===4));
   assert.equal(stage.geometry(41).length,41);
+  assert.equal(stage.geometry(100).length,100);
+  assert.equal(stage.geometry(101),stage.geometry(12));
   assert.equal(stage.geometry(1_000_000),stage.geometry(12));
 });
+test('every possible result selects the matching physical face for the final pose',()=>{
+  let checked=0;
+  for(let sides=2;sides<=100;sides++) {
+    const terms=Dice.parse('1d'+sides);
+    for(let number=1;number<=sides;number++) {
+      const value=Dice.evaluate(terms,'normal',()=>number-1);
+      const items=stage.visibleDice({rows:[{value}]});
+      assert.equal(items.length,1);
+      const {front,jewel}=stage.model(items[0]);
+      assert.equal(jewel,false);
+      assert.equal(front.number,number);
+      assert.ok(Math.abs(Math.hypot(...front.n)-1)<1e-10);
+      checked++;
+    }
+  }
+  assert.equal(checked,5049);
+});
+test('all d65–d100 models have closed surfaces with matching polygon edges',()=>{
+  for(let sides=65;sides<=100;sides++) {
+    const faces=stage.geometry(sides),edges=new Map(),points=new Set();
+    for(const f of faces) {
+      const ids=f.pts.map(v=>v.map(x=>Math.round(x*1e7)).join(','));
+      for(const [i,id] of ids.entries()) {
+        points.add(id);
+        const edge=[id,ids[(i+1)%ids.length]].sort().join('/');
+        edges.set(edge,(edges.get(edge)||0)+1);
+      }
+    }
+    assert.ok([...edges.values()].every(n=>n===2),'edge mismatch d'+sides);
+    assert.equal(points.size-edges.size+faces.length,2);
+  }
+});
 test('custom outcomes reach the renderer intact and work in saved attacks',()=>{
-  for(const sides of [2,3,30,41,64,65,999999,1000000]) {
+  for(const sides of [2,3,30,41,64,65,73,99,100,101,999999,1000000]) {
     const formula='2d'+sides+' + 7';
     const p=Profiles.validate({name:'Demo',rolls:[{name:'Strike',formula,hit:4}]});
     const value=Dice.roll(p.rolls[0].formula,'normal',()=>sides-1);

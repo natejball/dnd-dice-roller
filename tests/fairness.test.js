@@ -1,7 +1,17 @@
 'use strict';
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {tail,collect,threshold,checks}=require('../fairness.js');
+const {tail,collect,full,quick}=require('../fairness.js');
+const {threshold,checks}=full;
+
+test('full test covers d2 through d100 and both d20 modes, quick test retains its scope',()=>{
+  assert.deepEqual(full.dice,Array.from({length:99},(_,i)=>i+2));
+  assert.equal(full.checks,299);
+  assert.equal(full.millions,101);
+  assert.equal(quick.checks,32);
+  assert.equal(quick.millions,12);
+  assert.equal(quick.threshold,.01/32);
+});
 
 test('chi-square tails match known critical values including large samples',()=>{
   for(const [df,x,p] of [[1,3.841459,.05],[2,9.21034,.01],[19,30.144,.05],[19,43.82,.001],[40,55.758,.05],[99,123.225,.05]]) {

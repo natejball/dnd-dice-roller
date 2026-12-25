@@ -51,6 +51,59 @@ const fs=require('node:fs/promises');
     await p.waitForTimeout(1150);
     assert.equal(await p.locator('[data-die="65"][aria-pressed="true"]').count(),1);
     console.log('Custom dice validation, saving, selection, removal and animation passed.');
+    await click('[data-die="100"]');
+    await click('#roll');
+    const percentile=await read('#latest b');
+    assert.ok(Number(percentile)>=1&&Number(percentile)<=100);
+    await click('#settings');
+    assert.equal(await p.isChecked('#pairedPercentile'),false);
+    await click('#pairedPercentile');
+    await close();
+    assert.equal(await read('#latest b'),percentile);
+    await p.reload();
+    await click('#settings');
+    assert.equal(await p.isChecked('#pairedPercentile'),true);
+    await click('#pairedPercentile');
+    await close();
+    // Exercise real Chrome drawing commands at two points during flight and at
+    // rest for every new size. Supply the highest face as the known result.
+    const rendered=await p.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.style.cssText='width:900px;height:300px;position:absolute;left:-2000px;';
+      document.body.append(canvas);
+      const ctx=canvas.getContext('2d'),fill=ctx.fillText.bind(ctx);
+      let frame,labels=[];
+      ctx.fillText=(label,...args)=>{labels.push(Number(label));fill(label,...args);};
+      const request=window.requestAnimationFrame,cancel=window.cancelAnimationFrame;
+      let observer;
+      const Observer=window.ResizeObserver;
+      try {
+        window.requestAnimationFrame=fn=>{frame=fn;return 1;};
+        window.cancelAnimationFrame=()=>{};
+        window.ResizeObserver=class extends Observer {
+          constructor(fn){super(fn);observer=this;}
+        };
+        const draw=DiceStage.attach(canvas);
+        const seen=[];
+        for(let n=65;n<=100;n++) {
+          const result=Combat.resolve({formula:'d'+n},{draw:()=>n-1});
+          draw(result,'full');
+          const now=performance.now();
+          frame(now+130);frame(now+490);labels=[];
+          frame(now+1100);
+          if(labels.includes(n)) seen.push(n);
+        }
+        return seen;
+      } finally {
+        observer?.disconnect();
+        window.requestAnimationFrame=request;
+        window.cancelAnimationFrame=cancel;
+        window.ResizeObserver=Observer;
+        canvas.remove();
+      }
+    });
+    assert.deepEqual(rendered,Array.from({length:36},(_,i)=>65+i));
+    console.log('Animated d65 through d100, highest face, and percentile display settings passed.');
     await click('#settings');
     await p.selectOption('#speed','instant');
     await close();

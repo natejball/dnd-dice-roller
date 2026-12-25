@@ -107,7 +107,11 @@ test('all polyhedra have numbered faces and matching opposite pairs',()=>{
     }
   }
 });
-test('percentile 100 displays 00 and 0, 47 displays 40 and 7',()=>{
+test('percentile uses a single d100 by default and paired d10s on request',()=>{
   const r=Combat.resolve({formula:'2d100'},{draw:draws(100,47)});
-  assert.deepEqual(Stage.visibleDice(r).map(d=>d.value),[10,10,4,7]);
+  assert.deepEqual(Stage.visibleDice(r).map(d=>[d.sides,d.value]),[[100,100],[100,47]]);
+  assert.deepEqual(Stage.visibleDice(r,true).map(d=>d.value),[10,10,4,7]);
+  const percent=Combat.resolve({formula:'d%'},{draw:draws(100)});
+  assert.equal(Stage.model(Stage.visibleDice(percent)[0]).front.number,100);
+  assert.equal(percent.total,100);
 });

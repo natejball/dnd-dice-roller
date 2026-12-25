@@ -2,10 +2,13 @@
 
 // Run only on the separate check page. Each test uses the production roll engine.
 const Fairness = (engine => {
-  const dice=[2,4,6,8,10,12,20,30,41,100];
   const sample=1_000_000;
-  const checks=3*dice.length+2;
-  const threshold=.01/checks;
+  function suite(dice) {
+    const checks=3*dice.length+2;
+    return {dice,checks,threshold:.01/checks,millions:dice.length+2};
+  }
+  const full=suite(Array.from({length:99},(_,i)=>i+2));
+  const quick=suite([2,4,6,8,10,12,20,30,41,100]);
 
   // Chi-square upper tail Q(df/2, statistic/2). For integer degrees of
   // freedom, gamma's argument is an integer or half-integer.
@@ -84,9 +87,9 @@ const Fairness = (engine => {
     return {record,finish};
   }
 
-  async function run(onRow=()=>{},yieldUI=async()=>{}) {
+  async function run(onRow=()=>{},yieldUI=async()=>{},plan=full) {
     const rows=[];
-    for(const [sides,mode] of [...dice.map(s=>[s,'normal']),[20,'advantage'],[20,'disadvantage']]) {
+    for(const [sides,mode] of [...plan.dice.map(s=>[s,'normal']),[20,'advantage'],[20,'disadvantage']]) {
       const data=collect(sides,mode);
       const normal=mode==='normal';
       const terms=engine.parse(normal?'200d'+sides:'1d20');
@@ -95,7 +98,7 @@ const Fairness = (engine => {
         if(normal) {
           for(const f of result.groups[0].faces) data.record(f.value);
         } else data.record(result.total);
-        if(i%50000===0) await yieldUI();
+        if(i%(normal?200000:50000)===0) await yieldUI();
       }
       const row={die:'d'+sides+(normal?'':' '+mode),...data.finish()};
       rows.push(row);
@@ -103,15 +106,28 @@ const Fairness = (engine => {
     }
     return rows;
   }
-  return {tail,collect,run,threshold,checks,sample};
+  return {tail,collect,run,full,quick,sample};
 })(typeof module==='object'?require('./dice.js'):Dice);
 
 if(typeof module==='object') module.exports=Fairness;
 else {
   const button=document.getElementById('start'),status=document.getElementById('status');
   const table=document.querySelector('tbody'),progress=document.querySelector('progress');
+  const selector=document.getElementById('suite');
+  const selected=()=>selector.value==='quick'?Fairness.quick:Fairness.full;
+  function ready() {
+    const plan=selected();
+    table.replaceChildren();
+    progress.max=plan.checks;
+    progress.value=0;
+    status.textContent='Ready for '+plan.checks+' checks · '+plan.millions+' million results';
+    document.getElementById('cutoff').textContent=plan.threshold.toPrecision(5);
+  }
+  selector.onchange=ready;
+  ready();
   button.onclick=async()=>{
-    button.disabled=true;
+    const plan=selected();
+    button.disabled=selector.disabled=true;
     table.replaceChildren();
     let done=0,flags=0;
     progress.value=0;
@@ -125,15 +141,16 @@ else {
           if(p==null) {cell.textContent='—';continue;}
           if(!Number.isFinite(p)||p<0||p>1) throw Error('Invalid test probability.');
           cell.textContent=p.toPrecision(4);
-          if(p<Fairness.threshold) {cell.className='flagged';cell.textContent+=' ⚑';flags++;}
+          if(p<plan.threshold) {cell.className='flagged';cell.textContent+=' ⚑';flags++;}
           done++;
         }
         progress.value=done;
-        status.textContent=done+' of '+Fairness.checks+' checks complete';
-      },()=>new Promise(resolve=>setTimeout(resolve,0)));
-      status.textContent=flags ? flags+' of '+done+' checks flagged for review' : 'No flags in '+done+' checks · 12 million results';
+        status.textContent=done+' of '+plan.checks+' checks complete · '+row.die;
+      },()=>new Promise(resolve=>setTimeout(resolve,0)),plan);
+      if(done!==plan.checks) throw Error('Missing results.');
+      status.textContent=flags ? flags+' of '+done+' checks flagged for review' : 'No flags in '+done+' checks · '+plan.millions+' million results';
     } catch(err) {
       status.textContent='Check incomplete. '+err.message;
-    } finally {button.disabled=false;}
+    } finally {button.disabled=selector.disabled=false;}
   };
 }
